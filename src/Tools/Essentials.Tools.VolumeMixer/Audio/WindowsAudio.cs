@@ -1,3 +1,4 @@
+using Essentials.Core;
 using System.Runtime.InteropServices;
 using Essentials.Tools.VolumeMixer.Apps;
 
@@ -9,7 +10,7 @@ internal sealed class WindowsAudio : IAudio
     private const int AllContexts = 0x17;
     private static readonly Guid Context = new("5d0e6a53-3f0c-4c62-9f4e-6b2d1f7a9c11");
 
-    private readonly IMMDeviceEnumerator _enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+    private readonly IMMDeviceEnumerator _enumerator = ComObjects.Create<IMMDeviceEnumerator>(new("BCDE0395-E52F-467C-8E3D-C4579291692E"));
     private readonly AppIdentities _identities = new();
     private readonly AppRouting? _routing;
     private readonly Action<string, Exception?> _log;

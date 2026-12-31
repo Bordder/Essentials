@@ -148,6 +148,9 @@ on it, because yellow text is unreadable on the light theme. The page already sh
 Put code that two tools need in `src/Shared/<Name>` and reference it from both. Expected: frame times
 (Game Overlay and Benchmark) and sensors (Game Overlay and Hardware Monitor).
 
+Create Windows' COM objects with `ComObjects.Create<T>(classId)`, never `new SomeComClass()`. Two tools that each declare
+the same COM class break each other: whichever comes second gets an `InvalidCastException`.
+
 ## Rules that keep people from getting banned
 
 These come from the owner and are not optional.

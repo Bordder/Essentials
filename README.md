@@ -3,9 +3,12 @@
 One Windows app that holds twelve everyday tools: volume mixer, app launcher, file search, archives, image resizer,
 screenshots, window manager, taskbar settings, clips, game overlay, hardware monitor and benchmark.
 
-**This is a beta** and has had very little testing on real Windows. Known problems in beta 2, being fixed: Clips can crash
-while loading clip pictures, and Clips and Volume Mixer can break each other's sound. Downloads are under [Releases](https://github.com/alfbaggers/Essentials/releases). The app is not signed, so
-Windows SmartScreen will probably warn about it.
+**This is a beta.** It passed its automated tests, but most of it has barely been used on real Windows yet. Downloads are
+under [Releases](https://github.com/alfbaggers/Essentials/releases). Extract the whole zip and start `Essentials.exe` inside
+the folder. For a desktop icon use Settings > Add desktop shortcut, because the exe needs the files beside it.
+
+The app is not signed, so SmartScreen will probably warn about it. Where Windows 11's Smart App Control is on, it can block
+the app or parts of it. It is known to have blocked one of the video files in beta 2, which stops Clips from working.
 
 Nothing injects into, hooks or reads the memory of a game. Nobody can promise how every anti-cheat reacts, so try the
 game tools offline first.

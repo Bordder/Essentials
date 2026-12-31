@@ -1,15 +1,19 @@
 # What to try on your PC
 
-Everything here passed its automated tests and opened in a Windows stand-in. None of it has run on real Windows.
+Everything here passed its automated tests and opened in a Windows stand-in. Little of it has been tried on real Windows.
 Write down what goes wrong, with a screenshot if you can. The log is at `%LocalAppData%\Essentials\essentials.log`.
 
 **Do the game tests offline, in a game without anti-cheat.** Nothing touches the game, but nobody can promise how
 every anti-cheat reacts.
 
+**Want a desktop icon?** Use Settings > Add desktop shortcut. Don't drag Essentials.exe out of its folder.
+
+**Clips says Windows blocked a file?** That is Smart App Control, because the app isn't signed yet. The other tools still work.
+
 ## First: 15 minutes
 
 1. **Menu:** scroll, search, open and close a few tools, and switch between light and dark.
-2. **Volume Mixer:** play music. Move its slider, mute it, then switch between speakers and headphones.
+2. **Volume Mixer:** turn on clipping in Clips first, then play music. Move its slider, mute it, then switch between speakers and headphones.
 3. **App Launcher:** press Alt+Space. Are your apps listed with their icons? Open one.
 4. **File Search:** choose Scan fast, say yes to Windows, then search for a file you know.
 5. **Screenshots:** press Shift+PrintScreen, pick an area, blur something, copy it and paste it into another app.

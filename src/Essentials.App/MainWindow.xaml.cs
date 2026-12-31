@@ -123,6 +123,20 @@ public partial class MainWindow : Window
         Process.Start(new ProcessStartInfo(System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Essentials")) { UseShellExecute = true });
 
+    private void OnAddShortcut(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            DesktopShortcut.Create();
+            ShortcutNote.Text = "Done. It's on your desktop. If you move the Essentials folder, add it again.";
+        }
+        catch (Exception error) when (error is COMException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            _log.Write("app", "Could not add the desktop shortcut", error);
+            ShortcutNote.Text = $"Windows didn't allow it: {error.Message}";
+        }
+    }
+
     // ---- Scrolling through the tools ----
 
     /// <summary>One wheel notch is one tool. Touchpads send small steps, so those add up first.</summary>

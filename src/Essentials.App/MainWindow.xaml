@@ -231,6 +231,8 @@
                         <TextBlock Text="Essentials stays by the clock, so shortcuts and the game overlay keep working." Style="{StaticResource MutedText}" Margin="0,2,0,0" />
                         <CheckBox IsChecked="{Binding StartWithWindows}" Margin="0,24,0,0" Content="Start with Windows" />
                         <TextBlock Text="Opens quietly by the clock when you sign in." Style="{StaticResource MutedText}" Margin="0,2,0,0" />
+                        <Button Content="Add desktop shortcut" Style="{StaticResource PlainButton}" HorizontalAlignment="Left" Margin="0,28,0,0" Click="OnAddShortcut" />
+                        <TextBlock x:Name="ShortcutNote" Text="Don't move Essentials.exe itself: it needs the files beside it." Style="{StaticResource MutedText}" Margin="0,6,0,0" />
                         <TextBlock Text="Essentials keeps its settings and log on this PC and sends nothing anywhere." Style="{StaticResource MutedText}" Margin="0,34,0,12" />
                         <Button Content="Open data folder" Style="{StaticResource PlainButton}" HorizontalAlignment="Left" Click="OnOpenDataFolder" />
                     </StackPanel>

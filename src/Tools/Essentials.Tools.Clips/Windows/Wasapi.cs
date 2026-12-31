@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Essentials.Core;
 
 namespace Essentials.Tools.Clips.Windows;
 
@@ -15,17 +16,18 @@ internal static class Wasapi
     public const int Convert = unchecked((int)0x80000000), GoodConversion = 0x08000000;
     public const int BufferSilent = 2, BufferTimestampError = 4;
     private const int StgmRead = 0, AllContexts = 0x17;
+    private static readonly Guid DeviceEnumerator = new("BCDE0395-E52F-467C-8E3D-C4579291692E");
 
     public static IMMDevice? DefaultDevice(int flow)
     {
-        var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+        var enumerator = ComObjects.Create<IMMDeviceEnumerator>(DeviceEnumerator);
         // Role 0 is the everyday default. Role 2 is the separate one for calls.
         return enumerator.GetDefaultAudioEndpoint(flow, 0, out var device) == 0 ? device : null;
     }
 
     public static IMMDevice? Device(string id)
     {
-        var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+        var enumerator = ComObjects.Create<IMMDeviceEnumerator>(DeviceEnumerator);
         return enumerator.GetDevice(id, out var device) == 0 ? device : null;
     }
 
@@ -40,7 +42,7 @@ internal static class Wasapi
     public static List<SoundDevice> Microphones()
     {
         var found = new List<SoundDevice>();
-        var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+        var enumerator = ComObjects.Create<IMMDeviceEnumerator>(DeviceEnumerator);
         if (enumerator.EnumAudioEndpoints(Capture, 1 /* active */, out var devices) != 0) return found;
         devices.GetCount(out var count);
         for (var i = 0; i < count; i++)
@@ -144,9 +146,6 @@ internal static class Wasapi
 
     [StructLayout(LayoutKind.Sequential, Pack = 2)]
     internal struct WaveFormat { public ushort Tag, Channels; public int Rate, BytesPerSecond; public ushort BlockAlign, Bits, Extra; }
-
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class MMDeviceEnumerator;
 
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IMMDeviceEnumerator

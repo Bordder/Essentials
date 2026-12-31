@@ -163,3 +163,18 @@ public class UnitTests
         Assert.Equal(new SubtitleCue(60, 62, "Up"), cues[1]);
     }
 }
+
+public class FfmpegLoadTests
+{
+    [Fact]
+    public void A_file_that_Windows_blocked_is_explained() =>
+        Assert.Contains("Smart App Control", Ffmpeg.Explain("avformat-63.dll", "Unable to load DLL: An Application Control policy has blocked this file. (0x800711C7)"));
+
+    [Fact]
+    public void A_missing_file_is_named()
+    {
+        var text = Ffmpeg.Explain("avformat-63.dll", "not found");
+        Assert.Contains("avformat-63.dll", text);
+        Assert.DoesNotContain("Smart App Control", text);
+    }
+}

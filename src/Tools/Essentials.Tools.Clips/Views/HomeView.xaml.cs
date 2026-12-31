@@ -338,6 +338,14 @@ public partial class HomeView : UserControl
         foreach (var clip in found) _clips.Add(clip);
         Library.SelectedItem = found.Find(clip => clip.Path == selected);
         Empty.Visibility = found.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (found.Count == 0) return;
+        try { await Task.Run(() => Ffmpeg.Load(), CancellationToken.None); }
+        catch (MediaException error)
+        {
+            _controller.Log(error.Message);
+            ShowProblem(error.Message);
+            return;
+        }
         await Task.Run(() =>
         {
             foreach (var clip in found.Where(clip => clip.Picture is null))

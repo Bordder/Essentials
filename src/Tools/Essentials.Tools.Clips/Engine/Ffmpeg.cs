@@ -22,22 +22,42 @@ public static unsafe class Ffmpeg
     private static av_log_set_callback_callback? _keepAlive;
     private static bool _loaded;
 
+    // Each one needs the ones before it.
+    private static readonly string[] Libraries = ["avutil", "swresample", "swscale", "avcodec", "avformat", "avfilter"];
+    private static MediaException? _problem;
+
     public static void Load(string? folder = null)
     {
         lock (Gate)
         {
             if (_loaded) return;
-            ffmpeg.RootPath = folder ?? FindFolder();
-            try { ffmpeg.av_log_set_level(ffmpeg.AV_LOG_WARNING); }
-            catch (Exception error) when (error is DllNotFoundException or NotSupportedException or EntryPointNotFoundException)
+            // Asking again would make Windows show its "part of this app was blocked" message once per clip.
+            if (_problem is not null) throw new MediaException(_problem.Message);
+            var root = folder ?? FindFolder();
+            // Load all of them now. A missing one would otherwise only show up later, in the middle of a recording.
+            foreach (var library in Libraries)
             {
-                throw new MediaException("The video libraries (FFmpeg) are missing or damaged. Reinstall Essentials to get them back.");
+                var version = ffmpeg.LibraryVersionMap[library];
+                var file = OperatingSystem.IsWindows() ? $"{library}-{version}.dll" : $"lib{library}.so.{version}";
+                try { NativeLibrary.Load(Path.Combine(root, file)); }
+                catch (Exception error) when (error is DllNotFoundException or BadImageFormatException or FileLoadException)
+                {
+                    _problem = new MediaException(Explain(file, error.Message));
+                    throw _problem;
+                }
             }
+            ffmpeg.RootPath = root;
+            ffmpeg.av_log_set_level(ffmpeg.AV_LOG_WARNING);
             _keepAlive = OnLog;
             ffmpeg.av_log_set_callback(_keepAlive);
             _loaded = true;
         }
     }
+
+    /// <summary>0x800711C7 is Windows' code for a file stopped by Smart App Control or a company's rules.</summary>
+    public static string Explain(string file, string reason) => reason.Contains("800711C7", StringComparison.OrdinalIgnoreCase)
+        ? $"Windows blocked {file}, a video file that Clips needs, because Essentials isn't signed. This is usually Smart App Control. Clips can't record or play until Windows allows it."
+        : $"Clips could not load its video file {file}. Extract the whole Essentials download again. Windows said: {reason}";
 
     private static string FindFolder()
     {
