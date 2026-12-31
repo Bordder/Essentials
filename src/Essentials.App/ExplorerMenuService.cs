@@ -20,6 +20,7 @@ public sealed class ExplorerMenuService(Action<ToolCommand> run, AppLog log) : I
     private ClassFactory? _factory;
     private uint _cookie;
 
+    private static string Icon => $"\"{Environment.ProcessPath}\",0";
     private static string ServerKey => $@"{Classes}CLSID\{Handler:B}";
 
     /// <summary>Call on the UI thread, once tools can take commands.</summary>
@@ -27,7 +28,12 @@ public sealed class ExplorerMenuService(Action<ToolCommand> run, AppLog log) : I
     {
         // The app may have moved since the entries were made.
         using (var records = Registry.CurrentUser.OpenSubKey(Records))
-            if (records?.ValueCount > 0) RegisterServer();
+            if (records?.ValueCount > 0)
+            {
+                RegisterServer();
+                foreach (var toolId in records.GetValueNames())
+                    foreach (var top in records.GetValue(toolId) as string[] ?? []) RepairIcons(Classes + top);
+            }
 
         _factory = new ClassFactory(run, log);
         var result = CoRegisterClassObject(Handler, _factory, LocalServer, MultipleUse, out _cookie);
@@ -35,6 +41,23 @@ public sealed class ExplorerMenuService(Action<ToolCommand> run, AppLog log) : I
     }
 
     public IExplorerMenu ForTool(string toolId) => new ToolMenu(toolId);
+
+    /// <summary>For the uninstaller. Takes away the entries of every tool.</summary>
+    public static void RemoveAll()
+    {
+        string[] tools;
+        using (var records = Registry.CurrentUser.OpenSubKey(Records)) tools = records?.GetValueNames() ?? [];
+        foreach (var toolId in tools) new ToolMenu(toolId).Remove();
+        Registry.CurrentUser.DeleteSubKeyTree(@"Software\Essentials", throwOnMissingSubKey: false);
+    }
+
+    private static void RepairIcons(string path)
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(path, writable: true);
+        if (key is null) return;
+        if (key.GetValue("Icon") is not null) key.SetValue("Icon", Icon);
+        foreach (var child in key.GetSubKeyNames()) RepairIcons($@"{path}\{child}");
+    }
 
     public void Dispose()
     {
@@ -63,7 +86,7 @@ public sealed class ExplorerMenuService(Action<ToolCommand> run, AppLog log) : I
 
         public void Set(string title, params ExplorerMenuItem[] items)
         {
-            var values = ExplorerMenuLayout.Build(toolId, title, items, $"\"{Environment.ProcessPath}\",0", Handler);
+            var values = ExplorerMenuLayout.Build(toolId, title, items, Icon, Handler);
             Delete();
             if (values.Count > 0)
             {

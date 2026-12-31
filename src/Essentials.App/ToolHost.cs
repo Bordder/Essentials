@@ -6,6 +6,8 @@ namespace Essentials.App;
 /// <summary>Starts and stops the tools. A tool that throws is marked as failed and the app carries on.</summary>
 public sealed class ToolHost(string dataRoot, HotkeyService hotkeys, ExplorerMenuService explorerMenu, AppLog log, Action<ToolEntry> openPage)
 {
+    public static string SettingsFile(string dataRoot, string toolId) => Path.Combine(dataRoot, "tools", toolId, "settings.json");
+
     private readonly List<(ITool Tool, HotkeyService.ToolHotkeys Hotkeys)> _running = [];
 
     public void StartAll(IEnumerable<ToolEntry> entries)

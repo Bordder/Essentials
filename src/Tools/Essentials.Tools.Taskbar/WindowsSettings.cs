@@ -9,6 +9,9 @@ public sealed class WindowsSettings(TaskbarFader fader) : IWindowsSettings
 {
     private const string ColoursPath = "Themes\\Personalize";
 
+    /// <summary>The last announcement, for a caller that is about to exit.</summary>
+    public Task Announced { get; private set; } = Task.CompletedTask;
+
     public static WindowsVersion ReadVersion() => new(
         Environment.OSVersion.Version.Build,
         Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "UBR", 0) as int? ?? 0);
@@ -53,7 +56,7 @@ public sealed class WindowsSettings(TaskbarFader fader) : IWindowsSettings
             .Distinct().ToArray();
         // Off the UI thread, because a hung window anywhere on the PC would hold this up.
         if (areas.Length > 0)
-            Task.Run(() => { foreach (var area in areas) SendMessageTimeout(0xFFFF, 0x001A, 0, area, 2, 500, out _); }); // WM_SETTINGCHANGE to all windows
+            Announced = Task.Run(() => { foreach (var area in areas) SendMessageTimeout(0xFFFF, 0x001A, 0, area, 2, 500, out _); }); // WM_SETTINGCHANGE to all windows
     }
 
     public int FadeLevel()

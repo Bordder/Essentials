@@ -8,8 +8,6 @@ namespace Essentials.App;
 
 public partial class App : Application
 {
-    private const string InstanceName = "Essentials.SingleInstance";
-
     // Explorer needs a moment to launch every selected file. Longer than this would feel slow for one file.
     private static readonly TimeSpan BatchQuietTime = TimeSpan.FromMilliseconds(350);
     private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(20);
@@ -23,6 +21,7 @@ public partial class App : Application
 
     private EventWaitHandle _showRequest = null!;
     private RegisteredWaitHandle _showWait = null!;
+    private IDisposable _quitRequest = null!;
     private AppLog _log = null!;
     private SettingsStore _store = null!;
     private AppSettings _settings = null!;
@@ -39,8 +38,13 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (Maintenance.TryRun(e.Args, _dataRoot) is { } exitCode)
+        {
+            Shutdown(exitCode);
+            return;
+        }
 
-        _showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName, out var first);
+        _showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, Maintenance.InstanceName, out var first);
         var hasCommand = ToolCommand.TryParse(e.Args, out var command);
         if (!first)
         {
@@ -51,6 +55,7 @@ public partial class App : Application
             return;
         }
         _showWait = ThreadPool.RegisterWaitForSingleObject(_showRequest, (_, _) => OnShowRequest(), null, -1, false);
+        _quitRequest = Maintenance.ListenForQuit(() => Dispatcher.BeginInvoke(ExitApp));
 
         Directory.CreateDirectory(_dataRoot);
         _log = new AppLog(Path.Combine(_dataRoot, "essentials.log"));
@@ -155,6 +160,7 @@ public partial class App : Application
         _tray.Dispose();
         _hotkeys.Dispose();
         _theme.Dispose();
+        _quitRequest.Dispose();
         _showWait.Unregister(null); // it keeps the handle, and so the name, alive
         _reopen |= _showRequest.WaitOne(0);
         _showRequest.Dispose(); // from here on, a new launch is the first one again
