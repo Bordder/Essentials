@@ -1,0 +1,10 @@
+Game Overlay, Hardware Monitor and Benchmark use these unmodified libraries:
+
+LibreHardwareMonitorLib 0.9.6, Mozilla Public License 2.0
+  Source: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+  Licence: https://www.mozilla.org/MPL/2.0/
+Microsoft.Diagnostics.Tracing.TraceEvent 4.0.2, MIT License, (c) Microsoft Corporation
+  Source: https://github.com/microsoft/perfview
+
+The event numbers for reading frame times follow PresentMon by Intel, MIT License.
+  Source: https://github.com/GameTechDev/PresentMon

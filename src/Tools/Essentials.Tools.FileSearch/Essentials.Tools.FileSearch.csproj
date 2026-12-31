@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTarget)</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Essentials.Core\Essentials.Core.csproj" />
+    <ProjectReference Include="..\..\Shared\Essentials.FileIndex\Essentials.FileIndex.csproj" />
+    <!-- Ships beside the app and is started only for a fast scan. -->
+    <ProjectReference Include="..\..\Shared\Essentials.FileIndex.Helper\Essentials.FileIndex.Helper.csproj" Private="false" />
+  </ItemGroup>
+</Project>

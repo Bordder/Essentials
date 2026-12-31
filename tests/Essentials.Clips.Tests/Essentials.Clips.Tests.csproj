@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Tests that touch FFmpeg pointers cannot be async, so they wait. -->
+    <NoWarn>$(NoWarn);xUnit1031</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The engine has no Windows code, so its source is compiled in here and tested on any system. -->
+    <Compile Include="..\..\src\Tools\Essentials.Tools.Clips\Engine\*.cs" LinkBase="Engine" />
+    <PackageReference Include="FFmpeg.AutoGen" Version="9.0.1" />
+    <!-- The same FFmpeg as the app. For Linux, first run in the source folder:
+         src/Tools/Essentials.Tools.Clips/Native/build-ffmpeg.sh linux tests/Essentials.Clips.Tests/Native -->
+    <None Include="..\..\src\Tools\Essentials.Tools.Clips\Native\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <None Update="Native\*.so.*" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

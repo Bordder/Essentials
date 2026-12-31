@@ -1,0 +1,134 @@
+Größe 日本 😀.txt	7	1798668548
+big.bin	300000	1798668548
+docs	-1	1798668548
+docs/original.txt	1234	1798668548
+docs/sub0	-1	1798668548
+docs/sub0/file10.txt	370	1798668548
+docs/sub0/file15.txt	555	1798668548
+docs/sub0/file25.txt	925	1798668548
+docs/sub0/file30.txt	1110	1798668548
+docs/sub0/file35.txt	1295	1798668548
+docs/sub0/file45.txt	1665	1798668548
+docs/sub0/file5.txt	185	1798668548
+docs/sub0/file50.txt	1850	1798668548
+docs/sub0/file55.txt	2035	1798668548
+docs/sub1	-1	1798668548
+docs/sub1/file1.txt	37	1798668548
+docs/sub1/file11.txt	407	1798668548
+docs/sub1/file21.txt	777	1798668548
+docs/sub1/file26.txt	962	1798668548
+docs/sub1/file31.txt	1147	1798668548
+docs/sub1/file41.txt	1517	1798668548
+docs/sub1/file46.txt	1702	1798668548
+docs/sub1/file51.txt	1887	1798668548
+docs/sub1/file6.txt	222	1798668548
+docs/sub2	-1	1798668548
+docs/sub2/file17.txt	629	1798668548
+docs/sub2/file2.txt	74	1798668548
+docs/sub2/file22.txt	814	1798668548
+docs/sub2/file27.txt	999	1798668548
+docs/sub2/file37.txt	1369	1798668548
+docs/sub2/file42.txt	1554	1798668548
+docs/sub2/file47.txt	1739	1798668548
+docs/sub2/file57.txt	2109	1798668548
+docs/sub2/file7.txt	259	1798668548
+docs/sub3	-1	1798668548
+docs/sub3/file13.txt	481	1798668548
+docs/sub3/file18.txt	666	1798668548
+docs/sub3/file23.txt	851	1798668548
+docs/sub3/file3.txt	111	1798668548
+docs/sub3/file33.txt	1221	1798668548
+docs/sub3/file38.txt	1406	1798668548
+docs/sub3/file43.txt	1591	1798668548
+docs/sub3/file53.txt	1961	1798668548
+docs/sub3/file58.txt	2146	1798668548
+docs/sub4	-1	1798668548
+docs/sub4/file14.txt	518	1798668548
+docs/sub4/file19.txt	703	1798668548
+docs/sub4/file29.txt	1073	1798668548
+docs/sub4/file34.txt	1258	1798668548
+docs/sub4/file39.txt	1443	1798668548
+docs/sub4/file49.txt	1813	1798668548
+docs/sub4/file54.txt	1998	1798668548
+docs/sub4/file59.txt	2183	1798668548
+docs/sub4/file9.txt	333	1798668548
+frag.bin	1638400	1798668548
+frag2.bin	1638400	1798668548
+links	-1	1798668548
+links/hard link number 0 with a rather long name.txt	1234	1798668548
+links/hard link number 1 with a rather long name.txt	1234	1798668548
+links/hard link number 10 with a rather long name.txt	1234	1798668548
+links/hard link number 11 with a rather long name.txt	1234	1798668548
+links/hard link number 12 with a rather long name.txt	1234	1798668548
+links/hard link number 13 with a rather long name.txt	1234	1798668548
+links/hard link number 14 with a rather long name.txt	1234	1798668548
+links/hard link number 15 with a rather long name.txt	1234	1798668548
+links/hard link number 16 with a rather long name.txt	1234	1798668548
+links/hard link number 17 with a rather long name.txt	1234	1798668548
+links/hard link number 18 with a rather long name.txt	1234	1798668548
+links/hard link number 19 with a rather long name.txt	1234	1798668548
+links/hard link number 2 with a rather long name.txt	1234	1798668548
+links/hard link number 20 with a rather long name.txt	1234	1798668548
+links/hard link number 21 with a rather long name.txt	1234	1798668548
+links/hard link number 22 with a rather long name.txt	1234	1798668548
+links/hard link number 23 with a rather long name.txt	1234	1798668548
+links/hard link number 24 with a rather long name.txt	1234	1798668548
+links/hard link number 25 with a rather long name.txt	1234	1798668548
+links/hard link number 26 with a rather long name.txt	1234	1798668548
+links/hard link number 27 with a rather long name.txt	1234	1798668548
+links/hard link number 28 with a rather long name.txt	1234	1798668548
+links/hard link number 29 with a rather long name.txt	1234	1798668548
+links/hard link number 3 with a rather long name.txt	1234	1798668548
+links/hard link number 30 with a rather long name.txt	1234	1798668548
+links/hard link number 31 with a rather long name.txt	1234	1798668548
+links/hard link number 32 with a rather long name.txt	1234	1798668548
+links/hard link number 33 with a rather long name.txt	1234	1798668548
+links/hard link number 34 with a rather long name.txt	1234	1798668548
+links/hard link number 35 with a rather long name.txt	1234	1798668548
+links/hard link number 36 with a rather long name.txt	1234	1798668548
+links/hard link number 37 with a rather long name.txt	1234	1798668548
+links/hard link number 38 with a rather long name.txt	1234	1798668548
+links/hard link number 39 with a rather long name.txt	1234	1798668548
+links/hard link number 4 with a rather long name.txt	1234	1798668548
+links/hard link number 40 with a rather long name.txt	1234	1798668548
+links/hard link number 41 with a rather long name.txt	1234	1798668548
+links/hard link number 42 with a rather long name.txt	1234	1798668548
+links/hard link number 43 with a rather long name.txt	1234	1798668548
+links/hard link number 44 with a rather long name.txt	1234	1798668548
+links/hard link number 45 with a rather long name.txt	1234	1798668548
+links/hard link number 46 with a rather long name.txt	1234	1798668548
+links/hard link number 47 with a rather long name.txt	1234	1798668548
+links/hard link number 48 with a rather long name.txt	1234	1798668548
+links/hard link number 49 with a rather long name.txt	1234	1798668548
+links/hard link number 5 with a rather long name.txt	1234	1798668548
+links/hard link number 50 with a rather long name.txt	1234	1798668548
+links/hard link number 51 with a rather long name.txt	1234	1798668548
+links/hard link number 52 with a rather long name.txt	1234	1798668548
+links/hard link number 53 with a rather long name.txt	1234	1798668548
+links/hard link number 54 with a rather long name.txt	1234	1798668548
+links/hard link number 55 with a rather long name.txt	1234	1798668548
+links/hard link number 56 with a rather long name.txt	1234	1798668548
+links/hard link number 57 with a rather long name.txt	1234	1798668548
+links/hard link number 58 with a rather long name.txt	1234	1798668548
+links/hard link number 59 with a rather long name.txt	1234	1798668548
+links/hard link number 6 with a rather long name.txt	1234	1798668548
+links/hard link number 60 with a rather long name.txt	1234	1798668548
+links/hard link number 61 with a rather long name.txt	1234	1798668548
+links/hard link number 62 with a rather long name.txt	1234	1798668548
+links/hard link number 63 with a rather long name.txt	1234	1798668548
+links/hard link number 64 with a rather long name.txt	1234	1798668548
+links/hard link number 65 with a rather long name.txt	1234	1798668548
+links/hard link number 66 with a rather long name.txt	1234	1798668548
+links/hard link number 67 with a rather long name.txt	1234	1798668548
+links/hard link number 68 with a rather long name.txt	1234	1798668548
+links/hard link number 69 with a rather long name.txt	1234	1798668548
+links/hard link number 7 with a rather long name.txt	1234	1798668548
+links/hard link number 8 with a rather long name.txt	1234	1798668548
+links/hard link number 9 with a rather long name.txt	1234	1798668548
+nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.dat	3	1798668548
+reused	-1	1798668548
+reused/r0.txt	5	1798668548
+reused/r1.txt	5	1798668548
+reused/r2.txt	5	1798668548
+reused/r3.txt	5	1798668548
+sparse.bin	50000000	1798668548

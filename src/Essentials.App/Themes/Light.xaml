@@ -1,0 +1,42 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.Light.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <Color x:Key="BackColor">#E4E8EA</Color>
+    <SolidColorBrush x:Key="BackBrush" Color="#E4E8EA" />
+    <SolidColorBrush x:Key="PanelBrush" Color="#F6F8F9" />
+    <SolidColorBrush x:Key="RaisedBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="LineBrush" Color="#C3CACF" />
+    <SolidColorBrush x:Key="TextBrush" Color="#16191C" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#525B63" />
+    <SolidColorBrush x:Key="ProblemBrush" Color="#B3261E" />
+
+    <!-- The accent is always a fill with OnAccentBrush on top, never a text colour. -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#F5C518" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#FFD43A" />
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#16191C" />
+
+    <!-- The same accent for the standard Windows controls, in place of the Windows accent colour. -->
+    <Color x:Key="{x:Static SystemColors.AccentColorKey}">#F5C518</Color>
+    <Color x:Key="{x:Static SystemColors.AccentColorDark1Key}">#F5C518</Color>
+    <Color x:Key="{x:Static SystemColors.AccentColorDark2Key}">#6B5300</Color>
+    <Color x:Key="{x:Static SystemColors.AccentColorDark3Key}">#574300</Color>
+    <!-- Fluent puts white on the accent in the light theme, which yellow is too bright for. -->
+    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#16191C" />
+    <SolidColorBrush x:Key="TextOnAccentFillColorSecondaryBrush" Color="#16191C" />
+    <SolidColorBrush x:Key="AccentButtonForeground" Color="#16191C" />
+    <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#16191C" />
+    <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#16191C" />
+    <SolidColorBrush x:Key="CalendarViewTodayForeground" Color="#16191C" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForeground" Color="#16191C" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundPressed" Color="#16191C" />
+    <SolidColorBrush x:Key="DataGridRowSelectedForegroundThemeBrush" Color="#16191C" />
+    <SolidColorBrush x:Key="RadioButtonCheckGlyphFill" Color="#16191C" />
+    <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#16191C" />
+    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#16191C" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#16191C" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#16191C" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#16191C" />
+</ResourceDictionary>

@@ -1,0 +1,119 @@
+namespace Essentials.Tools.Screenshots.Tests;
+
+public class PixelRectTests
+{
+    [Fact]
+    public void A_drag_in_any_direction_includes_both_end_pixels()
+    {
+        var expected = new PixelRect(-5, 2, 11, 9);
+        Assert.Equal(expected, PixelRect.FromDrag(-5, 2, 5, 10));
+        Assert.Equal(expected, PixelRect.FromDrag(5, 10, -5, 2));
+        Assert.Equal(expected, PixelRect.FromDrag(5, 2, -5, 10));
+    }
+
+    [Fact]
+    public void Intersect_of_separate_rectangles_is_empty() =>
+        Assert.True(new PixelRect(0, 0, 10, 10).Intersect(new PixelRect(10, 0, 5, 5)).IsEmpty);
+
+    [Fact]
+    public void Move_inside_keeps_the_size()
+    {
+        var outer = new PixelRect(-100, 0, 200, 100);
+        Assert.Equal(new PixelRect(-100, 70, 50, 30), new PixelRect(-400, 500, 50, 30).MoveInside(outer));
+    }
+}
+
+public class WindowPickerTests
+{
+    private static readonly PixelRect Left = new(-1920, 0, 1920, 1080), Main = new(0, 0, 2560, 1440);
+    private static readonly PixelRect Desktop = new(-1920, 0, 4480, 1440);
+
+    [Fact]
+    public void Front_window_wins_and_is_cut_to_the_desktop()
+    {
+        PixelRect[] windows = [new(2000, 100, 900, 500), new(1900, 0, 600, 600)];
+        Assert.Equal(new PixelRect(2000, 100, 560, 500), WindowPicker.Pick(2100, 200, windows, [Left, Main], Desktop));
+        Assert.Equal(windows[1], WindowPicker.Pick(1950, 50, windows, [Left, Main], Desktop));
+    }
+
+    [Fact]
+    public void Empty_desktop_picks_the_screen_under_the_pointer() =>
+        Assert.Equal(Left, WindowPicker.Pick(-1, 5, [], [Left, Main], Desktop));
+}
+
+public class MosaicTests
+{
+    [Fact]
+    public void Averages_each_cell_including_partial_ones()
+    {
+        // 3 x 1 picture, cells of 2: the first cell averages two pixels, the last holds one.
+        byte[] source = [0, 0, 0, 255, 100, 50, 10, 255, 7, 8, 9, 255];
+        var (pixels, width, height) = Mosaic.Average(source, 3, new PixelRect(0, 0, 3, 1), 2);
+        Assert.Equal((2, 1), (width, height));
+        Assert.Equal(new byte[] { 50, 25, 5, 255, 7, 8, 9, 255 }, pixels);
+    }
+
+    [Fact]
+    public void Reads_only_inside_the_area()
+    {
+        var source = new byte[4 * 4 * 4];
+        Array.Fill(source, (byte)255);
+        for (var y = 1; y < 3; y++)
+        for (var x = 1; x < 3; x++)
+            Array.Clear(source, (y * 4 + x) * 4, 4);
+        var (pixels, _, _) = Mosaic.Average(source, 4, new PixelRect(1, 1, 2, 2), 8);
+        Assert.Equal(new byte[4], pixels);
+    }
+
+    [Fact]
+    public void Soften_leaves_a_flat_colour_alone()
+    {
+        var flat = Enumerable.Repeat((byte)200, 5 * 3 * 4).ToArray();
+        Assert.Equal(flat, Mosaic.Soften(flat, 5, 3));
+    }
+}
+
+public class HistoryTests
+{
+    [Fact]
+    public void Undo_redo_and_a_new_step_drops_the_redo()
+    {
+        var history = new History<string>("a");
+        Assert.False(history.Undo());
+        history.Push("b");
+        history.Push("c");
+        Assert.True(history.Undo());
+        Assert.Equal("b", history.Current);
+        history.Push("d");
+        Assert.False(history.CanRedo);
+        Assert.True(history.Undo());
+        Assert.Equal("b", history.Current);
+    }
+
+    [Fact]
+    public void Repeated_named_steps_undo_together_until_ended()
+    {
+        var history = new History<string>("a");
+        history.Push("b", "size");
+        history.Push("c", "size");
+        history.EndStep();
+        history.Push("d", "size");
+        history.Undo();
+        Assert.Equal("c", history.Current);
+        history.Undo();
+        Assert.Equal("a", history.Current);
+    }
+}
+
+public class FileNameTests
+{
+    [Fact]
+    public void Adds_a_number_when_the_name_is_taken()
+    {
+        var time = new DateTime(2026, 12, 30, 21, 5, 9);
+        var first = FileNames.Next("shots", time, ".png", _ => false);
+        Assert.Equal("Screenshot 2026-12-30 210509.png", Path.GetFileName(first));
+        var taken = new HashSet<string> { first, first.Replace(".png", " (2).png") };
+        Assert.Equal("Screenshot 2026-12-30 210509 (3).png", Path.GetFileName(FileNames.Next("shots", time, ".png", taken.Contains)));
+    }
+}

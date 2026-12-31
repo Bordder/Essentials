@@ -1,0 +1,43 @@
+# What to try on your PC
+
+Everything here passed its automated tests and opened in a Windows stand-in. None of it has run on real Windows.
+Write down what goes wrong, with a screenshot if you can. The log is at `%LocalAppData%\Essentials\essentials.log`.
+
+**Do the game tests offline, in a game without anti-cheat.** Nothing touches the game, but nobody can promise how
+every anti-cheat reacts.
+
+## First: 15 minutes
+
+1. **Menu:** scroll, search, open and close a few tools, and switch between light and dark.
+2. **Volume Mixer:** play music. Move its slider, mute it, then switch between speakers and headphones.
+3. **App Launcher:** press Alt+Space. Are your apps listed with their icons? Open one.
+4. **File Search:** choose Scan fast, say yes to Windows, then search for a file you know.
+5. **Screenshots:** press Shift+PrintScreen, pick an area, blur something, copy it and paste it into another app.
+6. **Window Manager:** set Notepad to exactly 1280 by 720, pin it on top, then drag a window with Shift held down.
+7. **Game Overlay:** turn it on. Does it stay on over the desktop and your browser? Then start a borderless game and
+   compare the FPS with the game's own counter.
+8. **Clips:** record the screen for 20 seconds with music playing, then play it back and trim it.
+9. **Clip hotkey:** in Clips, turn on "Clip the last few seconds with a hotkey". Press Ctrl+Alt+S inside a game. Then
+   change the length and the hotkey, and try it again.
+
+## Then: the details
+
+- **Clips:** record a single window and a borderless single-player game. Try computer sound, one app's sound and the
+  microphone. Does the page say it uses the graphics card, and how much FPS do recording and clipping cost? A game in
+  exclusive full screen or an HDR screen may look wrong or black.
+- **Game Overlay:** it closes itself while it sees a known anti-cheat running. That is on purpose.
+- **Image Resizer and Archives:** switch on the right-click entry in each one. On Windows 11 it is under Show more
+  options. Try it on one file, on several, and with Essentials closed. Check that a replaced picture is in the Recycle Bin.
+- **Archives:** extract a RAR and a 7z, compress a folder, and drag files onto the page.
+- **Hardware Monitor:** look at the graphics card readings. Fans, voltages and processor temperature need the PawnIO
+  driver, which you install yourself. Only turn them on when you are not playing online.
+- **Benchmark:** record the same part of a game twice. The two results should be close.
+- **Taskbar & Start:** change one thing at a time, then use Put everything back. "Extra clear taskbar" is an experiment
+  and may do nothing on Windows 11.
+- **Volume Mixer:** send one app to another device, and unplug a device while sound is playing.
+- **Two screens:** try Screenshots, Window Manager and App Launcher on both.
+- **Restart the PC:** does File Search still find new files? Does Start with Windows work?
+
+## Before you delete the app
+
+Switch off the right-click entries and Start with Windows, and use Put everything back in Taskbar & Start.

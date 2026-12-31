@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(WindowsTarget)</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Essentials</AssemblyName>
+    <RootNamespace>Essentials.App</RootNamespace>
+    <ApplicationIcon>Assets\essentials.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- DPI awareness is set in app.manifest because WPF, not WinForms, owns the windows. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- WinForms is only here for the tray icon. Its types clash with WPF's names. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Resource Include="Assets\essentials.ico" />
+    <ProjectReference Include="..\Essentials.Core\Essentials.Core.csproj" />
+    <!-- Every tool project dropped into src/Tools is built and shipped with the app. -->
+    <ProjectReference Include="..\Tools\*\*.csproj" />
+  </ItemGroup>
+</Project>

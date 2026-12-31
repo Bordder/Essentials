@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTarget)</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <!-- Engine and Tests are projects of their own that sit inside this folder. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Engine\**;Tests\**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Essentials.Core\Essentials.Core.csproj" />
+    <ProjectReference Include="Engine\Essentials.ImageResizer.Engine.csproj" />
+    <PackageReference Include="Magick.NET-Q16-x64" Version="15.1.2" GeneratePathProperty="true" />
+    <!-- The licences of ImageMagick and the picture libraries inside it have to travel with the app. -->
+    <None Include="$(PkgMagick_NET-Q16-x64)\Notice.txt" Link="licenses\ImageMagick-Notice.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTarget)</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <ProjectReference Include="..\..\Essentials.Core\Essentials.Core.csproj" />
+    <!-- Built from Igor Pavlov's official source by Native\build-7z-dll.sh; see Native\7z.dll.txt. Keep it current: old versions
+         have known security holes, and this file reads whatever people download. -->
+    <None Include="Native\7z.dll" Link="7z.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Native\7-Zip license.txt" Link="licenses\7-Zip.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

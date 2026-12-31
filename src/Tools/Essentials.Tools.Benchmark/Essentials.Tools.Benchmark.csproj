@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTarget)</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Essentials.Core\Essentials.Core.csproj" />
+    <ProjectReference Include="..\..\Shared\Essentials.Telemetry.Windows\Essentials.Telemetry.Windows.csproj" />
+  </ItemGroup>
+</Project>

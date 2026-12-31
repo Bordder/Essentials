@@ -1,0 +1,34 @@
+<Window x:Class="Essentials.Tools.ImageResizer.ResizeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:tool="clr-namespace:Essentials.Tools.ImageResizer"
+        Title="Resize pictures" Width="400" SizeToContent="Height" MinWidth="360" ResizeMode="CanMinimize"
+        FontFamily="{DynamicResource BodyFont}" FontSize="14" UseLayoutRounding="True"
+        Background="{DynamicResource PanelBrush}" WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="OnPreviewKeyDown">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf" />
+    </Window.Resources>
+    <DockPanel Margin="22,18,22,20">
+        <tool:RunBar x:Name="Bar" DockPanel.Dock="Bottom" Margin="0,16,0,0" />
+        <ItemsControl x:Name="Notes" DockPanel.Dock="Bottom" MaxHeight="150" Margin="0,12,0,0" Visibility="Collapsed" Focusable="False">
+            <ItemsControl.Template>
+                <ControlTemplate TargetType="ItemsControl">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter /></ScrollViewer>
+                </ControlTemplate>
+            </ItemsControl.Template>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Margin="0,0,0,8">
+                        <TextBlock Text="{Binding Name}" Style="{DynamicResource BodyText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Detail}" Style="{DynamicResource MutedText}" FontSize="13" LineHeight="18" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock x:Name="Working" DockPanel.Dock="Top" Style="{DynamicResource HeadingText}" TextWrapping="Wrap" Visibility="Collapsed" />
+        <ScrollViewer x:Name="Options" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <tool:OptionsPanel />
+        </ScrollViewer>
+    </DockPanel>
+</Window>

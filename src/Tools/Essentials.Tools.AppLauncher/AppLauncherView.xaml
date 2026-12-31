@@ -1,0 +1,141 @@
+<UserControl x:Class="Essentials.Tools.AppLauncher.AppLauncherView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:ClassModifier="internal" Loaded="OnLoaded" Unloaded="OnUnloaded">
+    <UserControl.Resources>
+        <!-- A list row: text, and a button that takes it away. -->
+        <Style x:Key="Rule" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Padding" Value="0,8" />
+        </Style>
+        <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource HeadingText}">
+            <Setter Property="Margin" Value="0,34,0,4" />
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <Grid Margin="0,4,16,16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition MaxWidth="640" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+            <Border CornerRadius="10" Background="{DynamicResource RaisedBrush}" Padding="22,20">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="ShortcutText" Style="{StaticResource HeadingText}" FontSize="26" />
+                        <TextBlock x:Name="ShortcutNote" Style="{StaticResource MutedText}" Margin="0,4,16,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="ChangeButton" Content="Change shortcut" Style="{StaticResource PlainButton}" Margin="0,0,10,0"
+                                Click="OnChangeClick" PreviewKeyDown="OnCaptureKeyDown" LostKeyboardFocus="OnCaptureLostFocus" />
+                        <Button Content="Try it" Style="{StaticResource PrimaryButton}" Click="OnTryClick" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <TextBlock x:Name="AdminWarning" Style="{StaticResource BodyText}" Foreground="{DynamicResource ProblemBrush}" Margin="0,14,0,0" Visibility="Collapsed"
+                       Text="Essentials is running as administrator, so everything opened from here will be too. Restart Essentials normally." />
+
+            <TextBlock Text="How it behaves" Style="{StaticResource Section}" />
+            <CheckBox x:Name="PauseBox" Content="Stay closed while a fullscreen game or app is running" Click="OnOptionClick" Margin="0,4,0,0" />
+            <TextBlock Style="{StaticResource MutedText}" Text="Stops a slip of the fingers from pulling you out of a match." />
+            <CheckBox x:Name="SettingsBox" Content="Find Windows settings too" Click="OnOptionClick" Margin="0,14,0,0" />
+            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                <TextBlock Text="Search the web with" Style="{StaticResource BodyText}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <ComboBox x:Name="EngineBox" Width="170" SelectionChanged="OnEngineChanged" AutomationProperties.Name="Search the web with" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,6,0,0"
+                       Text="Nothing goes online while you type, only when you open a web result." />
+
+            <TextBlock Text="Your shortcuts" Style="{StaticResource Section}" />
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,0,0,10"
+                       Text="Give any program, file, folder or link a name of your own." />
+            <ItemsControl x:Name="CustomList" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Rule}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Remove" Style="{StaticResource PlainButton}" Padding="12,6" Click="OnRemoveCustom" />
+                                <StackPanel Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Target}" Style="{StaticResource MutedText}" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Style="{StaticResource Rule}">
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Name" Style="{StaticResource BodyText}" VerticalAlignment="Center" />
+                    <TextBox x:Name="NameBox" Grid.Column="1" Margin="0,0,0,8" AutomationProperties.Name="Name" />
+                    <TextBlock Grid.Row="1" Text="Opens" Style="{StaticResource BodyText}" VerticalAlignment="Center" />
+                    <TextBox x:Name="TargetBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" AutomationProperties.Name="Opens" />
+                    <Button Grid.Row="1" Grid.Column="2" Content="Browse" Style="{StaticResource PlainButton}" Padding="12,6" Margin="10,0,0,8" Click="OnBrowseClick" />
+                    <TextBlock Grid.Row="2" Text="Options" Style="{StaticResource BodyText}" VerticalAlignment="Center" />
+                    <TextBox x:Name="ArgumentsBox" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" AutomationProperties.Name="Options"
+                             ToolTip="Extra text passed to the program. Usually empty." />
+                    <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
+                        <Button Content="Add shortcut" Style="{StaticResource PlainButton}" Click="OnAddCustom" />
+                        <TextBlock x:Name="CustomProblem" Style="{StaticResource BodyText}" Foreground="{DynamicResource ProblemBrush}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <TextBlock Text="Extra folders" Style="{StaticResource Section}" />
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,0,0,10"
+                       Text="Installed apps, desktop shortcuts, and Steam and Epic games are found by themselves. Add a folder for portable programs." />
+            <ItemsControl x:Name="FolderList" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Rule}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Remove" Style="{StaticResource PlainButton}" Padding="12,6" Click="OnRemoveFolder" />
+                                <TextBlock Text="{Binding}" Style="{StaticResource BodyText}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="Add folder" Style="{StaticResource PlainButton}" HorizontalAlignment="Left" Click="OnAddFolder" />
+
+            <StackPanel x:Name="HiddenArea">
+                <TextBlock Text="Hidden from results" Style="{StaticResource Section}" Margin="0,34,0,10" />
+                <ItemsControl x:Name="HiddenList" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Rule}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Show again" Style="{StaticResource PlainButton}" Padding="12,6" Click="OnUnhide" />
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <TextBlock Text="What it has learned" Style="{StaticResource Section}" />
+            <TextBlock x:Name="LearnedText" Style="{StaticResource MutedText}" Margin="0,0,0,12" />
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Look for new apps" Style="{StaticResource PlainButton}" Click="OnRefreshClick" Margin="0,0,10,0" />
+                <Button x:Name="ForgetButton" Content="Forget what I open" Style="{StaticResource PlainButton}" Click="OnForgetClick" />
+            </StackPanel>
+        </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

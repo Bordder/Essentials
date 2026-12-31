@@ -1,0 +1,342 @@
+using System.Windows.Threading;
+using Essentials.Core;
+using Essentials.Tools.Clips.Engine;
+using Essentials.Tools.Clips.Views;
+using Essentials.Tools.Clips.Windows;
+
+namespace Essentials.Tools.Clips;
+
+/// <summary>
+/// Owns the recorder and lives as long as the app, so recording goes on while the page is
+/// closed. Everything here runs on the UI thread.
+/// </summary>
+public sealed class ClipsController : IDisposable
+{
+    private readonly IToolContext _context;
+    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
+    private readonly Notice _notice = new();
+    private IDisposable? _recordKey, _replayKey;
+    private Recorder? _recorder;
+    private SoundInput? _computerInput;
+    private DateTime _recordingSince;
+    private string? _recordingPath;
+    private bool _busy;
+    private int _retries;
+
+    public ClipsSettings Settings { get; }
+    public CaptureTarget? Target { get; private set; }
+
+    /// <summary>The clip being written now.</summary>
+    public string? RecordingPath => _recordingPath;
+    public bool IsRecording => _recordingPath is not null;
+    public bool IsReplayOn => _recorder is { HasReplay: true };
+    public bool IsBusy => _busy;
+    public TimeSpan RecordingFor => IsRecording ? DateTime.UtcNow - _recordingSince : TimeSpan.Zero;
+    public string EncoderLabel => _recorder?.EncoderLabel ?? "";
+    public float ComputerPeak => _recorder?.ComputerLane.Peak ?? 0;
+    public float MicrophonePeak => _recorder?.MicrophoneLane.Peak ?? 0;
+    public bool RecordsEverythingInstead => _computerInput?.FellBack == true;
+
+    /// <summary>The last thing that went wrong, until something works again.</summary>
+    public string? Problem { get; private set; }
+
+    public string? RecordKeyProblem { get; private set; }
+    public string? ReplayKeyProblem { get; private set; }
+
+    /// <summary>Something the page shows has changed.</summary>
+    public event Action? Changed;
+    /// <summary>A new clip was saved here.</summary>
+    public event Action<string>? ClipSaved;
+
+    public ClipsController(IToolContext context)
+    {
+        _context = context;
+        Settings = context.Settings.Load<ClipsSettings>().Cleaned();
+        RegisterKeys();
+        // Turning on capture takes a moment, and app start should not wait for it.
+        if (Settings.Replay) _dispatcher.BeginInvoke(DispatcherPriority.Background, async () => await SetReplay(true));
+    }
+
+    public void Log(string message, Exception? error = null) => _context.Log(message, error);
+
+    // ---- Settings ----
+
+    public void Save()
+    {
+        try { _context.Settings.Save(Settings); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Log("Could not save settings", error); }
+    }
+
+    public void RegisterKeys()
+    {
+        _recordKey?.Dispose();
+        _replayKey?.Dispose();
+        (_recordKey, RecordKeyProblem) = Register(Settings.RecordKey, async () => await ToggleRecording());
+        (_replayKey, ReplayKeyProblem) = Register(Settings.ReplayKey, async () => await SaveReplay());
+        Changed?.Invoke();
+    }
+
+    private (IDisposable?, string?) Register(string text, Action pressed)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return (null, null);
+        if (!Hotkey.TryParse(text, out var key)) return (null, $"\"{text}\" is not a shortcut. Use something like Ctrl+Alt+R.");
+        var registered = _context.Hotkeys.TryRegister(key, pressed);
+        return (registered, registered is null ? $"{key} is used by another app or tool. Choose another." : null);
+    }
+
+    public async Task SelectTarget(CaptureTarget target)
+    {
+        if (Target == target || IsRecording) return;
+        Target = target;
+        if (target.IsScreen)
+        {
+            Settings.Screen = Math.Max(0, CaptureTarget.Screens().FindIndex(screen => screen.Handle == target.Handle));
+            Save();
+        }
+        await Restart();
+    }
+
+    /// <summary>Saves a changed capture setting. Clipping starts over with it.</summary>
+    public async Task ApplyCaptureSettings()
+    {
+        Save();
+        await Restart();
+    }
+
+    /// <summary>Volumes can change while clipping is on, without starting it over.</summary>
+    public void ApplyVolumes()
+    {
+        Save();
+        if (_recorder is null) return;
+        _recorder.ComputerLane.Gain = Settings.ComputerVolume;
+        _recorder.MicrophoneLane.Gain = Settings.MicrophoneVolume;
+    }
+
+    /// <summary>The clip length can change at any time. A longer one fills up from what is kept now.</summary>
+    public void SetReplayLength(int seconds)
+    {
+        Settings.ReplaySeconds = seconds;
+        Settings.Cleaned();
+        if (IsReplayOn) _recorder!.ReplaySeconds = Settings.ReplaySeconds;
+        Save();
+        Changed?.Invoke();
+    }
+
+    private async Task Restart()
+    {
+        if (_busy || IsRecording || !IsReplayOn) { Changed?.Invoke(); return; }
+        await CloseRecorder();
+        await SetReplay(true);
+    }
+
+    // ---- Recording ----
+
+    private CaptureTarget CurrentTarget()
+    {
+        if (Target is { IsScreen: false } window)
+        {
+            if (window.StillExists) return window;
+            // Never fall back to the whole screen: that would record more than was asked for.
+            Target = null;
+            throw new MediaException($"\"{window.Name}\" was closed. Choose what to record.");
+        }
+        var screens = CaptureTarget.Screens();
+        if (screens.Count == 0) throw new MediaException("Windows reports no screen to record.");
+        // The numbers of screens change when one is plugged in, so look the screen up each time.
+        var screen = Target is { IsScreen: true } chosen ? screens.Find(s => s.Handle == chosen.Handle) : null;
+        return screen ?? screens[Math.Clamp(Settings.Screen, 0, screens.Count - 1)];
+    }
+
+    private async Task OpenRecorder(bool replay)
+    {
+        await Task.Run(() => Ffmpeg.Load());
+        var target = Target = CurrentTarget();
+        var (width, height) = ClipMath.Scale(target.Width, target.Height, Settings.MaxHeight);
+        var oneApp = Settings.Computer == ComputerSound.OnlyThisWindow && !target.IsScreen;
+        _computerInput = Settings.Computer == ComputerSound.Off ? null
+            : new SoundInput(oneApp ? SoundInputKind.OneApp : SoundInputKind.Everything, null, target.ProcessId, m => Log(m));
+        var recorder = new Recorder(new RecorderOptions
+        {
+            Capture = Environment.GetEnvironmentVariable("ESSENTIALS_CLIPS_CAPTURE") ?? target.Chain(Settings.Fps, Settings.Cursor, Settings.MaxHeight),
+            Video = new VideoSettings(width, height, Settings.Fps, ClipMath.BitRate(width, height, Settings.Fps, Settings.Quality, Settings.Codec)),
+            Codec = Settings.Codec,
+            Computer = _computerInput,
+            Microphone = Settings.Microphone ? new SoundInput(SoundInputKind.Microphone, Settings.MicrophoneId, 0, m => Log(m)) : null,
+            ComputerGain = Settings.ComputerVolume,
+            MicrophoneGain = Settings.MicrophoneVolume,
+            SeparateTracks = Settings.SeparateTracks,
+            ReplaySeconds = replay ? Settings.ReplaySeconds : 0,
+            ReplayFolder = Path.Combine(_context.DataFolder, "replay"),
+            Log = m => Log(m),
+        });
+        recorder.Ended += error => _dispatcher.BeginInvoke(async () => await OnEnded(recorder, error));
+        try { await recorder.Start(); }
+        catch
+        {
+            await Task.Run(recorder.Dispose);
+            throw;
+        }
+        _recorder = recorder;
+    }
+
+    private async Task CloseRecorder()
+    {
+        var recorder = _recorder;
+        _recorder = null;
+        _computerInput = null;
+        if (recorder is not null) await Task.Run(recorder.Dispose);
+    }
+
+    /// <summary>Runs one action at a time, so a double press can't start two recorders.</summary>
+    private async Task Exclusive(Func<Task> action)
+    {
+        if (_busy) return;
+        _busy = true;
+        Changed?.Invoke();
+        try { await action(); }
+        catch (Exception error)
+        {
+            Problem = error is MediaException ? error.Message : $"Something went wrong: {error.Message}";
+            Log("Clips", error);
+            ShowNotice(Problem, true);
+        }
+        finally
+        {
+            _busy = false;
+            Changed?.Invoke();
+        }
+    }
+
+    public Task ToggleRecording() => Exclusive(IsRecording ? StopRecording : StartRecording);
+
+    private async Task StartRecording()
+    {
+        Problem = null;
+        Directory.CreateDirectory(Settings.Folder);
+        CheckSpace();
+        if (_recorder is null) await OpenRecorder(replay: false);
+        _recordingPath = ClipMath.NewPath(Settings.Folder, ClipName(), DateTime.Now);
+        _recordingSince = DateTime.UtcNow;
+        _recorder!.BeginRecording(_recordingPath);
+        ShowNotice("Recording started");
+    }
+
+    private async Task StopRecording()
+    {
+        var path = _recordingPath!;
+        var length = RecordingFor;
+        _recordingPath = null;
+        try
+        {
+            await _recorder!.EndRecording();
+        }
+        finally
+        {
+            if (!IsReplayOn) await CloseRecorder();
+        }
+        ShowNotice($"Clip saved, {ClipMath.Clock(length.TotalSeconds)}");
+        ClipSaved?.Invoke(path);
+    }
+
+    public Task SetReplay(bool on) => Exclusive(async () =>
+    {
+        if (IsRecording) return;
+        // It comes back by itself at the next start only for a screen, because a window will be gone by then.
+        var remember = on && Target is not { IsScreen: false };
+        if (remember != Settings.Replay) { Settings.Replay = remember; Save(); }
+        if (on == IsReplayOn) return;
+        if (!on) { await CloseRecorder(); return; }
+        Problem = null;
+        await CloseRecorder();
+        await OpenRecorder(replay: true);
+        _retries = 0;
+    });
+
+    public Task SaveReplay() => Exclusive(async () =>
+    {
+        if (!IsReplayOn) throw new MediaException("Clipping is off, so there is nothing to save yet. Turn on \"Clip the last few seconds\" in Clips first.");
+        Problem = null;
+        Directory.CreateDirectory(Settings.Folder);
+        CheckSpace();
+        var path = ClipMath.NewPath(Settings.Folder, ClipName(), DateTime.Now);
+        var seconds = await _recorder!.SaveReplay(path, Settings.ReplaySeconds);
+        ShowNotice($"Saved the last {ClipMath.Clock(seconds)}");
+        ClipSaved?.Invoke(path);
+    });
+
+    private string ClipName()
+    {
+        if (Target is { IsScreen: false } window) return CaptureTarget.FriendlyName(window.Name, window.App);
+        return CaptureTarget.ForegroundName() is { Length: > 0 } name ? name : "Screen";
+    }
+
+    private void CheckSpace()
+    {
+        try
+        {
+            var free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Settings.Folder))!).AvailableFreeSpace;
+            if (free < 500_000_000) throw new MediaException($"Only {ClipMath.Bytes(free)} is free on the drive for your clips. Make some room first.");
+        }
+        catch (ArgumentException) { } // A network folder has no drive letter to ask about.
+    }
+
+    /// <summary>The window was closed, the graphics driver restarted, or the disk is full.</summary>
+    private async Task OnEnded(Recorder recorder, Exception? error)
+    {
+        if (recorder != _recorder) return;
+        while (_busy) await Task.Delay(50);
+        if (recorder != _recorder) return;
+        var again = Settings.Replay;
+        await Exclusive(async () =>
+        {
+            var path = _recordingPath;
+            _recordingPath = null;
+            try
+            {
+                if (path is not null)
+                {
+                    await recorder.EndRecording();
+                    ShowNotice("The recording ended by itself and was saved");
+                    ClipSaved?.Invoke(path);
+                }
+            }
+            finally
+            {
+                await CloseRecorder();
+            }
+            if (error is not null) throw error;
+            if (Target is { IsScreen: false } window && path is null) throw new MediaException($"Clipping stopped because \"{window.Name}\" was closed.");
+        });
+        // Instant replay should survive a driver reset, but not loop on something that keeps failing.
+        if (!again || _retries++ >= 3) return;
+        await Task.Delay(TimeSpan.FromSeconds(2 * _retries));
+        var tries = _retries;
+        if (_recorder is null && Settings.Replay && !IsRecording) await SetReplay(true);
+        if (IsReplayOn) _ = ForgetRetries(tries);
+    }
+
+    private async Task ForgetRetries(int tries)
+    {
+        _retries = tries;
+        await Task.Delay(TimeSpan.FromMinutes(1));
+        if (IsReplayOn) _retries = 0;
+    }
+
+    private void ShowNotice(string text, bool isProblem = false)
+    {
+        if (Settings.ShowNotices || isProblem) _notice.Show(text, isProblem);
+    }
+
+    public void Dispose()
+    {
+        _recordKey?.Dispose();
+        _replayKey?.Dispose();
+        _notice.Close();
+        if (_recorder is not { } recorder) return;
+        _recorder = null;
+        // Closing the app must not lose the clip being recorded.
+        try { if (IsRecording) Task.Run(recorder.EndRecording).Wait(TimeSpan.FromSeconds(20)); }
+        catch (AggregateException error) { Log("The recording could not be finished", error.InnerException); }
+        recorder.Dispose();
+    }
+}

@@ -1,0 +1,104 @@
+<UserControl x:Class="Essentials.Tools.Benchmark.BenchmarkView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:live="clr-namespace:Essentials.Telemetry.Windows;assembly=Essentials.Telemetry.Windows">
+    <UserControl.Resources>
+        <Style x:Key="FieldName" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Margin" Value="0,0,0,3" />
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /></Grid.RowDefinitions>
+
+        <Border Background="{DynamicResource RaisedBrush}" CornerRadius="8" Padding="16,12,16,14">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Settings you are testing" Style="{StaticResource FieldName}" />
+                        <TextBox x:Name="LabelBox" MaxLength="60" ToolTip="For example: High, shadows low. Runs with the same text count as repeats."
+                                 AutomationProperties.Name="Settings you are testing" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                        <TextBlock Text="Wait first" Style="{StaticResource FieldName}" />
+                        <ComboBox x:Name="Delay" Width="84" AutomationProperties.Name="Wait before recording" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="10,0,0,0">
+                        <TextBlock Text="Record for" Style="{StaticResource FieldName}" />
+                        <ComboBox x:Name="Length" Width="128" AutomationProperties.Name="Recording length" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Margin="10,0,0,0">
+                        <TextBlock Text="Shortcut" Style="{StaticResource FieldName}" />
+                        <live:ShortcutBox x:Name="Shortcut" Width="118" AutomationProperties.Name="Start and stop shortcut" />
+                    </StackPanel>
+                    <Button x:Name="StartButton" Grid.Column="4" Margin="12,0,0,0" MinWidth="104" VerticalAlignment="Bottom" Padding="18,8"
+                            Style="{StaticResource PrimaryButton}" Click="OnStartClick" />
+                </Grid>
+                <DockPanel Margin="0,10,0,0">
+                    <CheckBox x:Name="Sounds" DockPanel.Dock="Right" Content="Beep at start and end" VerticalAlignment="Top" Margin="16,0,0,0" />
+                    <TextBlock x:Name="Status" Style="{StaticResource BodyText}" VerticalAlignment="Center" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="236" /><ColumnDefinition Width="18" /><ColumnDefinition /></Grid.ColumnDefinitions>
+            <DockPanel>
+                <TextBlock x:Name="ListHint" DockPanel.Dock="Top" Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="17" Margin="0,0,0,6" />
+                <ListBox x:Name="RunList" Background="Transparent" BorderThickness="0" SelectionMode="Multiple" SelectionChanged="OnRunsSelected" HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Saved runs">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Row" CornerRadius="6" Background="Transparent" Padding="10,7" Margin="0,0,4,2">
+                                            <DockPanel>
+                                                <CheckBox IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}}" MinWidth="0" Focusable="False" IsHitTestVisible="False" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                <ContentPresenter />
+                                            </DockPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource RaisedBrush}" /></Trigger>
+                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource RaisedBrush}" /></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource BodyText}" FontWeight="SemiBold" LineHeight="18" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource MutedText}" FontSize="12" LineHeight="16" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <TextBlock x:Name="Empty" Grid.Column="2" Style="{StaticResource MutedText}" VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="360" />
+            <ScrollViewer x:Name="Result" Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="0,0,14,0">
+                    <Grid x:Name="Table" />
+                    <DockPanel Margin="0,18,0,4">
+                        <TextBlock Text="Lower is better" DockPanel.Dock="Right" Style="{StaticResource MutedText}" FontSize="12.5" />
+                        <TextBlock Text="Frame time" Style="{StaticResource HeadingText}" />
+                    </DockPanel>
+                    <live:LineChart x:Name="Chart" Height="200" FromZero="True" LeastRange="20" />
+                    <StackPanel x:Name="Notes" Margin="0,10,0,0" />
+                    <WrapPanel Margin="0,12,0,8">
+                        <Button x:Name="RenameButton" Content="Change text" Style="{StaticResource PlainButton}" Padding="12,7" Margin="0,0,8,8" Click="OnRenameClick" ToolTip="Give this run the text in the box at the top" />
+                        <Button x:Name="ExportButton" Content="Save as CSV" Style="{StaticResource PlainButton}" Padding="12,7" Margin="0,0,8,8" Click="OnExportClick" />
+                        <Button Content="Delete" Style="{StaticResource PlainButton}" Padding="12,7" Margin="0,0,8,8" Click="OnDeleteClick" />
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

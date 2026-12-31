@@ -1,0 +1,326 @@
+<UserControl x:Class="Essentials.Tools.Archives.ArchivesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Essentials.Tools.Archives"
+             AllowDrop="True" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop" PreviewKeyDown="OnKey"
+             TextElement.Foreground="{DynamicResource TextBrush}" FontSize="14">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf" />
+        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="Margin" Value="0,0,16,0" />
+        </Style>
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Face" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource RaisedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid x:Name="Body">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition />
+            </Grid.RowDefinitions>
+
+            <!-- What just happened -->
+            <Border x:Name="NoticeStrip" CornerRadius="8" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                    Padding="16,10,10,10" Margin="0,0,0,14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Button x:Name="NoticeShow" Content="Show in folder" Style="{DynamicResource PlainButton}" Padding="12,5" Click="OnShowResult" />
+                        <Button Content="Dismiss" Style="{DynamicResource PlainButton}" Padding="12,5" Margin="8,0,0,0" Click="OnDismiss" />
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock x:Name="NoticeText" Text="{Binding Notice}" Style="{DynamicResource BodyText}" />
+                        <ScrollViewer x:Name="NoticeMore" MaxHeight="110" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                            <ItemsControl ItemsSource="{Binding NoticeDetails}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding}" Style="{DynamicResource MutedText}" FontSize="13" /></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Start -->
+            <ScrollViewer x:Name="HomePage" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="3">
+                    <Grid x:Name="DropArea" Height="230">
+                        <Rectangle x:Name="DropOutline" RadiusX="10" RadiusY="10" StrokeThickness="2" StrokeDashArray="5 4" Fill="Transparent"
+                                   Stroke="{DynamicResource LineBrush}" />
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="Drop an archive or files here" Style="{DynamicResource HeadingText}" FontSize="22" HorizontalAlignment="Center" />
+                            <TextBlock Text="An archive opens. Anything else gets compressed." Style="{DynamicResource MutedText}" HorizontalAlignment="Center" Margin="0,6,0,20" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button Content="Open archive" Style="{DynamicResource PrimaryButton}" Click="OnPickArchive" />
+                                <Button Content="Compress files" Style="{DynamicResource PlainButton}" Margin="10,0,0,0" Click="OnPickFiles" />
+                                <Button Content="Compress a folder" Style="{DynamicResource PlainButton}" Margin="10,0,0,0" Click="OnPickFolder" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel x:Name="RecentPanel" Margin="0,28,0,0">
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Content="Clear list" Style="{StaticResource LinkButton}" Padding="8,3" Foreground="{DynamicResource MutedBrush}" Click="OnForget" />
+                            <TextBlock Text="Opened recently" Style="{DynamicResource HeadingText}" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Recent}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource LinkButton}" Padding="8,7" Margin="-8,0" Click="OnRecent" HorizontalContentAlignment="Stretch">
+                                        <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextBrush}" ToolTip="{Binding}" />
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <CheckBox x:Name="ExplorerSwitch" Content="Show in Explorer's right-click menu" Margin="0,28,0,0" Click="OnExplorerSwitch" />
+                    <TextBlock Style="{DynamicResource MutedText}" Margin="0,2,0,8" MaxWidth="640" HorizontalAlignment="Left"
+                               Text="Right-click to extract here or compress to ZIP. On Windows 11 it sits under Show more options." />
+                    <TextBlock Style="{DynamicResource MutedText}" FontSize="13" Margin="0,18,0,0" MaxWidth="640" HorizontalAlignment="Left"
+                               Text="Opens ZIP, RAR, 7z, TAR, GZ, BZ2, XZ, ZST, CAB, ISO and more. Makes ZIP, 7z, TAR.GZ and TAR. RAR files can be opened but not made, because the RAR licence forbids it. Uses 7-Zip by Igor Pavlov." />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Inside an archive -->
+            <Grid x:Name="BrowsePage" Grid.Row="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Button x:Name="AddButton" Content="Add files" Style="{DynamicResource PlainButton}" Padding="12,7" Click="OnAddToArchive" />
+                        <Button x:Name="DeleteButton" Content="Delete" Style="{DynamicResource PlainButton}" Padding="12,7" Margin="8,0,0,0" Click="OnDelete" />
+                        <Button Content="Test" ToolTip="Read every file and check that nothing is damaged" Style="{DynamicResource PlainButton}" Padding="12,7" Margin="8,0,0,0" Click="OnTest" />
+                        <Button Content="Close archive" Style="{DynamicResource PlainButton}" Padding="12,7" Margin="8,0,0,0" Click="OnHome" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="{Binding ArchiveName}" Style="{DynamicResource HeadingText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ArchiveName}" />
+                        <TextBlock Text="{Binding ArchiveSummary}" Style="{DynamicResource MutedText}" FontSize="13" />
+                    </StackPanel>
+                </DockPanel>
+
+                <DockPanel Grid.Row="1" Margin="0,12,0,8">
+                    <Grid DockPanel.Dock="Right" Width="210">
+                        <TextBox x:Name="FilterBox" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Find in this archive" />
+                        <TextBlock x:Name="FilterHint" Text="Find in this archive" IsHitTestVisible="False" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Crumbs}" VerticalAlignment="Center" Focusable="False" Margin="-6,0,12,0" ClipToBounds="True">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="Slash" Text="/" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource LinkButton}" Padding="6,3" Click="OnCrumb">
+                                        <TextBlock Text="{Binding Text}" MaxWidth="200" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextBrush}" />
+                                    </Button>
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Path}" Value="">
+                                        <Setter TargetName="Slash" Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+
+                <Border Grid.Row="2" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="8">
+                    <Grid>
+                        <ListView x:Name="Files" ItemsSource="{Binding Rows}" SelectionMode="Extended" Background="Transparent" BorderThickness="0"
+                                  SelectionChanged="OnFilesSelected" GridViewColumnHeader.Click="OnSort" SizeChanged="OnFilesSized"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Files in this archive">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListViewItem">
+                                                <Border x:Name="Row" Background="Transparent" CornerRadius="5" Margin="4,1" BorderThickness="1" BorderBrush="Transparent">
+                                                    <Grid>
+                                                        <Rectangle x:Name="Mark" Width="3" RadiusX="1.5" RadiusY="1.5" Margin="0,6" HorizontalAlignment="Left" Fill="{DynamicResource AccentBrush}" Visibility="Collapsed" />
+                                                        <GridViewRowPresenter VerticalAlignment="Center" Margin="0,6" />
+                                                    </Grid>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource RaisedBrush}" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource RaisedBrush}" />
+                                                        <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+                                                        <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                        <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource MutedBrush}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                    <EventSetter Event="MouseDoubleClick" Handler="OnRowDoubleClick" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.View>
+                                <GridView AllowsColumnReorder="False">
+                                    <GridViewColumn Header="Name" Width="300">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <DockPanel ToolTip="{Binding Path}">
+                                                    <Image Source="{Binding Icon}" Width="16" Height="16" Margin="0,0,10,0" />
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Note}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="Size" Width="96">
+                                        <GridViewColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding SizeText}" Foreground="{DynamicResource MutedBrush}" /></DataTemplate></GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="Type" Width="84">
+                                        <GridViewColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Type}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MutedBrush}" /></DataTemplate></GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="Changed" Width="150">
+                                        <GridViewColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding ModifiedText}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MutedBrush}" /></DataTemplate></GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                        <TextBlock x:Name="NoRows" Text="{Binding RowsEmptyText}" Style="{DynamicResource MutedText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="3" Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Extract to" Style="{StaticResource Label}" />
+                    <TextBox Grid.Column="1" Text="{Binding Destination, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" AutomationProperties.Name="Extract to" />
+                    <Button Grid.Column="2" Content="Browse" Style="{DynamicResource PlainButton}" Padding="12,7" Margin="8,0,0,0" Click="OnPickDestination" />
+                    <Button x:Name="ExtractButton" Grid.Column="3" Style="{DynamicResource PrimaryButton}" Margin="12,0,0,0" MinWidth="150" Click="OnExtract" />
+                    <WrapPanel Grid.Row="1" Grid.ColumnSpan="4" Margin="0,8,0,0">
+                        <TextBlock Text="If a file exists" Style="{StaticResource Label}" Margin="0,0,10,0" />
+                        <ComboBox ItemsSource="{Binding Clashes}" SelectedItem="{Binding WhenExists}" Width="130" Margin="0,0,22,0" AutomationProperties.Name="If a file exists" />
+                        <CheckBox IsChecked="{Binding TidyFolder}" Content="Put loose files in one folder" Margin="0,0,22,0" />
+                        <CheckBox IsChecked="{Binding ShowWhenDone}" Content="Show in Explorer when done" />
+                    </WrapPanel>
+                </Grid>
+            </Grid>
+
+            <!-- New archive -->
+            <Grid x:Name="CompressPage" Grid.Row="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <Grid Margin="0,0,12,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Text="Files" Style="{StaticResource Label}" VerticalAlignment="Top" Margin="0,8,0,0" />
+                        <StackPanel Grid.Column="1">
+                            <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="8">
+                                <Grid>
+                                    <ListBox x:Name="SourceList" ItemsSource="{Binding Sources}" SelectionMode="Extended" Height="120" Background="Transparent" BorderThickness="0"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnSourcesSelected" AutomationProperties.Name="Files to compress">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" /></DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <TextBlock x:Name="NoSources" Text="Drop files here, or add them below." Style="{DynamicResource MutedText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Add files" Style="{DynamicResource PlainButton}" Padding="12,6" Click="OnAddFiles" />
+                                <Button Content="Add a folder" Style="{DynamicResource PlainButton}" Padding="12,6" Margin="8,0,0,0" Click="OnAddFolder" />
+                                <Button x:Name="RemoveButton" Content="Remove" Style="{DynamicResource PlainButton}" Padding="12,6" Margin="8,0,0,0" Click="OnRemoveSources" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" Text="Name" Style="{StaticResource Label}" Margin="0,18,0,0" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" Margin="0,18,0,0" AutomationProperties.Name="Name" />
+
+                        <TextBlock Grid.Row="2" Text="Save in" Style="{StaticResource Label}" Margin="0,10,0,0" />
+                        <DockPanel Grid.Row="2" Grid.Column="1" Margin="0,10,0,0">
+                            <Button DockPanel.Dock="Right" Content="Browse" Style="{DynamicResource PlainButton}" Padding="12,7" Margin="8,0,0,0" Click="OnPickNewFolder" />
+                            <TextBox Text="{Binding NewFolder, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" AutomationProperties.Name="Save in" />
+                        </DockPanel>
+
+                        <TextBlock Grid.Row="3" Text="Format" Style="{StaticResource Label}" VerticalAlignment="Top" Margin="0,24,0,0" />
+                        <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,18,0,0">
+                            <WrapPanel>
+                                <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" Width="110" AutomationProperties.Name="Format" />
+                                <ComboBox ItemsSource="{Binding Strengths}" SelectedItem="{Binding Level}" IsEnabled="{Binding HasStrength}" Width="170" Margin="8,0,0,0" AutomationProperties.Name="Compression" />
+                                <ComboBox ItemsSource="{Binding PartSizes}" SelectedItem="{Binding PartSize}" Width="250" Margin="8,0,0,0" AutomationProperties.Name="Split into parts" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding KindText}" Style="{DynamicResource MutedText}" FontSize="13" Margin="0,6,0,0" />
+                            <TextBlock Text="Whoever opens this needs every part, and an app such as 7-Zip or this one." Style="{DynamicResource MutedText}" FontSize="13"
+                                       Visibility="{Binding IsSplit, Converter={StaticResource ShowIf}}" />
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="4" Text="Password" Style="{StaticResource Label}" VerticalAlignment="Top" Margin="0,26,0,0" Visibility="{Binding AllowsPassword, Converter={StaticResource ShowIf}}" />
+                        <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,18,0,0" Visibility="{Binding AllowsPassword, Converter={StaticResource ShowIf}}">
+                            <PasswordBox x:Name="NewPassword" Width="288" HorizontalAlignment="Left" PasswordChanged="OnPasswordChanged" AutomationProperties.Name="Password, optional" />
+                            <StackPanel x:Name="PasswordMore">
+                                <TextBlock Text="Type it again" Style="{DynamicResource MutedText}" FontSize="13" Margin="0,8,0,4" />
+                                <PasswordBox x:Name="RepeatPassword" Width="288" HorizontalAlignment="Left" AutomationProperties.Name="Type the password again" />
+                                <CheckBox IsChecked="{Binding HideNames}" Content="Hide the file names too" Margin="0,8,0,0" Visibility="{Binding AllowsHiddenNames, Converter={StaticResource ShowIf}}" />
+                                <TextBlock Text="{Binding PasswordText}" Style="{DynamicResource MutedText}" FontSize="13" Margin="0,6,0,0" />
+                            </StackPanel>
+                            <TextBlock x:Name="PasswordNone" Text="Leave empty for no password." Style="{DynamicResource MutedText}" FontSize="13" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+                <DockPanel Grid.Row="1" Margin="0,14,0,0">
+                    <Button DockPanel.Dock="Right" Content="Compress" Style="{DynamicResource PrimaryButton}" MinWidth="150" Click="OnCompress" />
+                    <Button DockPanel.Dock="Right" Content="Back" Style="{DynamicResource PlainButton}" Margin="0,0,10,0" Click="OnHome" />
+                    <CheckBox IsChecked="{Binding ShowWhenDone}" Content="Show in Explorer when done" VerticalAlignment="Center" />
+                </DockPanel>
+            </Grid>
+        </Grid>
+
+        <!-- While something runs -->
+        <Grid x:Name="BusyLayer" Background="{DynamicResource PanelBrush}">
+            <local:JobPanel DataContext="{Binding Job}" MaxWidth="520" VerticalAlignment="Center" />
+        </Grid>
+    </Grid>
+</UserControl>

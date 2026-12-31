@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTarget)</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <ProjectReference Include="..\..\Essentials.Core\Essentials.Core.csproj" />
+    <PackageReference Include="FFmpeg.AutoGen" Version="9.0.1" GeneratePathProperty="true" />
+    <!-- FFmpeg, compiled from its official source by Native/build-ffmpeg.sh; Native/FFmpeg.txt has the exact versions. Keep it
+         current: old versions have known security holes, and Clips opens whatever people download. -->
+    <None Include="Native\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Native\FFmpeg license.txt" Link="licenses\FFmpeg.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PkgFFmpeg_AutoGen)\LICENSE.txt" Link="licenses\FFmpeg.AutoGen.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+</Project>

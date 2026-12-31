@@ -1,0 +1,15 @@
+ffmpeg  https://github.com/FFmpeg/FFmpeg.git commit d54a7f72202e186fa0e575fd24f6a083a4140938
+nvidia  https://github.com/FFmpeg/nv-codec-headers.git commit c69278340ab1d5559c7d7bf0edf615dc33ddbba7
+amf  https://github.com/GPUOpen-LibrariesAndSDKs/AMF.git commit 57ee0cfb0e1a08d9041f77435653794c1b012be0
+vpl  https://github.com/intel/libvpl.git commit 614c133fb0996eb3058af8ad297cbe7c8db01b31
+dav1d  https://github.com/videolan/dav1d.git commit fea5342874fecce9020b0580073962b1e4999b15
+openh264  https://github.com/cisco/openh264.git commit 1bca62311e447fd9c39fc93de2c4b96cd5ce971c
+mingw  https://github.com/mingw-w64/mingw-w64.git commit 9b3dd0125792fe94d16cacdc596dbd42fca1b369
+zlib  Ubuntu package libz-mingw-w64-dev 1.3.1+dfsg-1
+built with Native/build-ffmpeg.sh, x86_64-w64-mingw32-g++-posix (GCC) 13-posix
+a89e7e18ad0ada05de2515bb8564a1cdcee731edbe9296dee2429555061b7f46  ./avcodec-63.dll
+5d74f7a94edc92079fe2cc56f017045f544e76ce4c59441cd9810ef68ec19f6c  ./avfilter-12.dll
+9c76dff0d09c9cc29dc5b8806756c35ccbaf4db0c87e63284d4cca1ff2f03f5d  ./avformat-63.dll
+d0a49789e505ade0d71257e6bd5538d0eaa5301df020c4bd7bbbd28a6f41fe6a  ./avutil-61.dll
+2cd8bf6a91577d48bba455b8ddde74f6724157c9baed6df50168c59cf6ceb9a4  ./swresample-7.dll
+22a8856c117cfc03b81c8634d0ecb57cdb0764acfe8a94b3e5b2ca04e31d68ac  ./swscale-10.dll

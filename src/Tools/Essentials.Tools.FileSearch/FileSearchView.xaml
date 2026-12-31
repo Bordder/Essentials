@@ -1,0 +1,330 @@
+<UserControl x:Class="Essentials.Tools.FileSearch.FileSearchView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Essentials.Tools.FileSearch"
+             PreviewKeyDown="OnPreviewKeyDown" PreviewTextInput="OnPreviewTextInput">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf" />
+
+        <Style x:Key="Chip" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Face" CornerRadius="14" Padding="12,4,12,5" BorderThickness="1"
+                                BorderBrush="{DynamicResource LineBrush}" Background="Transparent">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource MutedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ColumnButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="0,6">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Row" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="ToolTip" Value="{Binding Path}" />
+            <Setter Property="ToolTipService.InitialShowDelay" Value="700" />
+            <EventSetter Event="MouseDoubleClick" Handler="OnRowDoubleClick" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Face" CornerRadius="5" Padding="8,0" Height="34" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource RaisedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource RaisedBrush}" />
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource MutedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource TextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Quiet" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <ContextMenu x:Key="RowMenu">
+            <MenuItem Header="Open" InputGestureText="Enter" Click="OnOpen" />
+            <MenuItem Header="Show in folder" InputGestureText="Ctrl+Enter" Click="OnShowInFolder" />
+            <Separator />
+            <MenuItem Header="Copy path" InputGestureText="Ctrl+Shift+C" Click="OnCopyPath" />
+            <MenuItem Header="Copy file" InputGestureText="Ctrl+C" Click="OnCopyFile" />
+            <Separator />
+            <MenuItem Header="Move to Recycle Bin" InputGestureText="Delete" Click="OnRecycle" />
+            <MenuItem Header="Properties" InputGestureText="Alt+Enter" Click="OnProperties" />
+        </ContextMenu>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- Searching -->
+        <DockPanel x:Name="SearchPage">
+            <DockPanel DockPanel.Dock="Top">
+                <Button x:Name="OptionsButton" DockPanel.Dock="Right" Content="Options" Style="{DynamicResource PlainButton}" Margin="8,0,0,0" Click="OnOptions" />
+                <Border CornerRadius="8" BorderThickness="1" Padding="14,0" Background="{DynamicResource RaisedBrush}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+                            <Style.Triggers>
+                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource TextBrush}" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Grid Height="44">
+                        <TextBox x:Name="SearchBox" Padding="0" MinHeight="0" FontSize="16" VerticalAlignment="Center"
+                                 Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
+                                 Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}"
+                                 AutomationProperties.Name="Search files and folders">
+                            <TextBox.Template>
+                                <ControlTemplate TargetType="TextBox">
+                                    <ScrollViewer x:Name="PART_ContentHost" Padding="0" Margin="0" />
+                                </ControlTemplate>
+                            </TextBox.Template>
+                        </TextBox>
+                        <TextBlock Text="Search files and folders" FontSize="16" Margin="2,0,0,0" IsHitTestVisible="False" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </Border>
+            </DockPanel>
+
+            <WrapPanel DockPanel.Dock="Top" Margin="0,12,0,0">
+                <ListBox ItemsSource="{x:Static local:SearchModel.Types}" SelectedItem="{Binding Type}" DisplayMemberPath="Name"
+                         ItemContainerStyle="{StaticResource Chip}" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,2,8,0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                         AutomationProperties.Name="Type of file">
+                    <ListBox.Template>
+                        <ControlTemplate TargetType="ListBox"><ItemsPresenter /></ControlTemplate>
+                    </ListBox.Template>
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                </ListBox>
+                <StackPanel Orientation="Horizontal">
+                    <ComboBox ItemsSource="{x:Static local:SearchModel.Sizes}" SelectedItem="{Binding Size}" DisplayMemberPath="Name" Width="126" Margin="0,0,8,6"
+                              AutomationProperties.Name="Size" />
+                    <ComboBox ItemsSource="{x:Static local:SearchModel.Dates}" SelectedItem="{Binding Date}" DisplayMemberPath="Name" Width="126" Margin="0,0,0,6"
+                              AutomationProperties.Name="Date changed" />
+                </StackPanel>
+            </WrapPanel>
+
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Style="{StaticResource Quiet}" Margin="16,0,0,0" />
+                <Grid>
+                    <TextBlock x:Name="SummaryText" Text="{Binding Summary}" Style="{StaticResource Quiet}" AutomationProperties.LiveSetting="Polite" />
+                </Grid>
+            </DockPanel>
+            <TextBlock x:Name="Notice" DockPanel.Dock="Bottom" Style="{DynamicResource BodyText}" Foreground="{DynamicResource ProblemBrush}" Margin="0,8,0,0" Visibility="Collapsed" />
+
+            <Grid Margin="0,6,0,0">
+                <DockPanel x:Name="Results">
+                    <Grid DockPanel.Dock="Top" Margin="9,0,26,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="5*" />
+                            <ColumnDefinition Width="4*" />
+                            <ColumnDefinition Width="84" />
+                            <ColumnDefinition Width="152" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="1" Content="{Binding NameHeader}" Tag="Name" Style="{StaticResource ColumnButton}" Click="OnColumn" />
+                        <Button Grid.Column="2" Content="{Binding FolderHeader}" Tag="Folder" Style="{StaticResource ColumnButton}" Click="OnColumn" />
+                        <Button Grid.Column="3" Content="{Binding SizeHeader}" Tag="Size" Style="{StaticResource ColumnButton}" HorizontalContentAlignment="Right" Click="OnColumn" />
+                        <Button Grid.Column="4" Content="{Binding ModifiedHeader}" Tag="Modified" Style="{StaticResource ColumnButton}" Margin="18,0,0,0" Click="OnColumn" />
+                    </Grid>
+                    <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource LineBrush}" Margin="0,0,0,4" />
+                    <ListBox x:Name="List" ItemsSource="{Binding Rows}" ItemContainerStyle="{StaticResource Row}" SelectionMode="Extended"
+                             Background="Transparent" BorderThickness="0" Padding="0" HorizontalContentAlignment="Stretch"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True"
+                             ContextMenu="{StaticResource RowMenu}" ContextMenuOpening="OnMenuOpening"
+                             PreviewMouseLeftButtonDown="OnListMouseDown" PreviewMouseMove="OnListMouseMove"
+                             AutomationProperties.Name="Results">
+                        <ListBox.Template>
+                            <ControlTemplate TargetType="ListBox">
+                                <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Visible" CanContentScroll="True">
+                                    <ItemsPresenter Margin="0,0,16,0" />
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ListBox.Template>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Opacity="{Binding Opacity}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="30" />
+                                        <ColumnDefinition Width="5*" />
+                                        <ColumnDefinition Width="4*" />
+                                        <ColumnDefinition Width="84" />
+                                        <ColumnDefinition Width="152" />
+                                    </Grid.ColumnDefinitions>
+                                    <Image Source="{Binding Icon}" Width="20" Height="20" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <TextBlock Grid.Column="1" local:HighlightedName.Row="{Binding}" FontSize="14" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Folder}" Style="{StaticResource Quiet}" />
+                                    <TextBlock Grid.Column="3" Text="{Binding SizeText}" Style="{StaticResource Quiet}" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="4" Text="{Binding ModifiedText}" Style="{StaticResource Quiet}" Margin="18,0,0,0" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+
+                <!-- Before anything is typed -->
+                <Border Background="{DynamicResource PanelBrush}" Visibility="{Binding IsBlank, Converter={StaticResource ShowIf}}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <StackPanel Margin="2,16,0,0" MaxWidth="620" HorizontalAlignment="Left">
+                            <TextBlock Text="Type part of a name" Style="{DynamicResource HeadingText}" />
+                            <TextBlock Style="{DynamicResource MutedText}" Margin="0,4,0,18"
+                                       Text="Several words can be in any order. One of them can be the folder: holiday beach finds beach.jpg in Holiday 2025." />
+                            <TextBlock Text="To be more exact" Style="{DynamicResource HeadingText}" Margin="0,0,0,8" />
+                            <ItemsControl x:Name="Examples" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,7">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="220" />
+                                                    <ColumnDefinition />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Key}" FontFamily="Cascadia Mono, Consolas, monospace" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" Style="{DynamicResource MutedText}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <StackPanel Margin="2,44,0,0" Visibility="{Binding HasNoMatches, Converter={StaticResource ShowIf}}">
+                    <TextBlock Text="Nothing matches" Style="{DynamicResource HeadingText}" />
+                    <TextBlock x:Name="NoMatchHint" Style="{DynamicResource MutedText}" Margin="0,4,0,0" />
+                </StackPanel>
+            </Grid>
+        </DockPanel>
+
+        <!-- First use -->
+        <ScrollViewer x:Name="WelcomePage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel MaxWidth="600" HorizontalAlignment="Left" Margin="0,16,0,0">
+                <TextBlock Style="{DynamicResource BodyText}" FontSize="18" LineHeight="26"
+                           Text="File Search makes a list of the names on your drives once, and keeps it up to date. After that every search is instant." />
+                <Button Content="Scan fast" Style="{DynamicResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,26,0,0" Click="OnSetUpFast" />
+                <TextBlock Style="{DynamicResource MutedText}" Margin="0,8,0,0"
+                           Text="Windows asks for administrator rights once. A small helper reads the drive's own list of files, hands it over and closes. It can also list files in other people's folders on this PC." />
+                <Button Content="Scan without administrator rights" Style="{DynamicResource PlainButton}" HorizontalAlignment="Left" Margin="0,26,0,0" Click="OnSetUpNormal" />
+                <TextBlock Style="{DynamicResource MutedText}" Margin="0,8,0,0"
+                           Text="Slower this first time. Searching afterwards is just as fast." />
+                <TextBlock Style="{DynamicResource MutedText}" Margin="0,30,0,0"
+                           Text="Only names, sizes and dates are read, never what is inside your files. The list stays on this PC." />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Options -->
+        <DockPanel x:Name="OptionsPage" Visibility="Collapsed">
+            <Button DockPanel.Dock="Top" Content="Back to search" Style="{DynamicResource PlainButton}" HorizontalAlignment="Left" Click="OnBack" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,20,0,0">
+                <StackPanel MaxWidth="620" HorizontalAlignment="Left" Margin="0,0,16,8">
+                    <TextBlock Text="Drives to search" Style="{DynamicResource HeadingText}" Margin="0,0,0,6" />
+                    <ItemsControl x:Name="DriveList" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,4">
+                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChosen}" />
+                                    <TextBlock Text="{Binding Status}" Style="{DynamicResource MutedText}" FontSize="13" Margin="29,-2,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <WrapPanel Margin="0,12,0,0">
+                        <Button Content="Scan again, fast" Style="{DynamicResource PlainButton}" Margin="0,0,8,0" Click="OnRescanFast" />
+                        <Button Content="Scan again" Style="{DynamicResource PlainButton}" Click="OnRescan" />
+                    </WrapPanel>
+                    <TextBlock Style="{DynamicResource MutedText}" Margin="0,8,0,0"
+                               Text="The list updates by itself, so this is only for when something looks wrong. The fast scan asks for administrator rights." />
+
+                    <TextBlock Text="Folders to leave out" Style="{DynamicResource HeadingText}" Margin="0,30,0,6" />
+                    <ItemsControl x:Name="ExcludedList" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,4">
+                                    <Button DockPanel.Dock="Right" Content="Remove" Tag="{Binding}" Style="{DynamicResource PlainButton}" Padding="12,5" Click="OnRemoveExcluded" />
+                                    <TextBlock Text="{Binding}" Style="{DynamicResource BodyText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Content="Add a folder" Style="{DynamicResource PlainButton}" HorizontalAlignment="Left" Margin="0,6,0,0" Click="OnAddExcluded" />
+
+                    <CheckBox x:Name="ShowHidden" Content="Show hidden and system files" Margin="0,30,0,0" Click="OnShowHidden" />
+
+                    <TextBlock Text="Shortcut" Style="{DynamicResource HeadingText}" Margin="0,30,0,2" />
+                    <TextBlock Text="Opens a search window over whatever you are doing. Leave it empty for no shortcut." Style="{DynamicResource MutedText}" Margin="0,0,0,8" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox x:Name="ShortcutBox" Width="200" VerticalContentAlignment="Center" AutomationProperties.Name="Shortcut" />
+                        <Button Content="Save shortcut" Style="{DynamicResource PlainButton}" Margin="8,0,0,0" Click="OnSaveShortcut" />
+                    </StackPanel>
+                    <TextBlock x:Name="ShortcutNote" Style="{DynamicResource BodyText}" Margin="0,8,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</UserControl>

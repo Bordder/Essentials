@@ -1,0 +1,94 @@
+<UserControl x:Class="Essentials.Tools.ImageResizer.ResizerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tool="clr-namespace:Essentials.Tools.ImageResizer"
+             AllowDrop="True" Background="Transparent" SizeChanged="OnSizeChanged" DragOver="OnDragOver" Drop="OnDrop">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf" />
+    </UserControl.Resources>
+    <DockPanel>
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1" Padding="0,10" Margin="0,0,0,16">
+            <StackPanel>
+                <CheckBox x:Name="RightClick" Content="Show Resize pictures in the right-click menu" Click="OnRightClickToggled" />
+                <TextBlock Text="On Windows 11 it's under Show more options, or press Shift+F10. Essentials starts by the clock if it's closed. Turn this off before you delete Essentials."
+                           Style="{DynamicResource MutedText}" FontSize="13" LineHeight="19" Margin="0,2,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition x:Name="SideColumn" Width="312" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition />
+                <RowDefinition x:Name="LowerRow" Height="0" />
+            </Grid.RowDefinitions>
+
+            <DockPanel x:Name="PicturesSide" Margin="0,0,20,0">
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding HasFiles, Converter={StaticResource ShowIf}}" IsEnabled="{Binding IsIdle}">
+                    <Button Content="Add pictures" Style="{DynamicResource PlainButton}" Click="OnAdd" />
+                    <Button Content="Clear list" Style="{DynamicResource PlainButton}" Click="OnClear" Margin="8,0,0,0" HorizontalAlignment="Left" />
+                </DockPanel>
+                <Grid>
+                    <Grid x:Name="Empty">
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasFiles}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
+                        <Rectangle RadiusX="10" RadiusY="10" Stroke="{DynamicResource LineBrush}" StrokeThickness="2" StrokeDashArray="4 3" />
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20">
+                            <TextBlock Text="Drop pictures or a folder here" Style="{DynamicResource HeadingText}" TextWrapping="Wrap" TextAlignment="Center" />
+                            <TextBlock Text="JPEG, PNG, GIF, WebP, HEIC, AVIF, TIFF, BMP" Style="{DynamicResource MutedText}" TextAlignment="Center" Margin="0,4,0,14" />
+                            <Button Content="Choose pictures" Style="{DynamicResource PlainButton}" HorizontalAlignment="Center" Click="OnAdd" />
+                        </StackPanel>
+                    </Grid>
+                    <ListBox x:Name="Pictures" ItemsSource="{Binding Files}" Visibility="{Binding HasFiles, Converter={StaticResource ShowIf}}"
+                             Background="Transparent" BorderThickness="0" Padding="0" HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" KeyDown="OnPicturesKeyDown" SelectionMode="Extended"
+                             VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="Pictures">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                <Setter Property="ToolTip" Value="{Binding Path}" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Row" Background="Transparent" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="8,8">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontSize="14" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock x:Name="Detail" Text="{Binding Detail}" FontSize="13" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource RaisedBrush}" />
+                                                </Trigger>
+                                                <DataTrigger Binding="{Binding IsProblem}" Value="True">
+                                                    <Setter TargetName="Detail" Property="Foreground" Value="{DynamicResource ProblemBrush}" />
+                                                </DataTrigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                </Grid>
+            </DockPanel>
+
+            <DockPanel x:Name="OptionsSide" Grid.Column="1">
+                <tool:RunBar DockPanel.Dock="Bottom" Margin="0,12,0,0" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <tool:OptionsPanel Margin="0,0,14,0" />
+                </ScrollViewer>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

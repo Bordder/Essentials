@@ -1,0 +1,212 @@
+<UserControl x:Class="Essentials.Tools.Clips.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary Source="ClipsStyles.xaml" />
+    </UserControl.Resources>
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="0,0,8,0">
+            <Border x:Name="ProblemBar" Visibility="Collapsed" BorderBrush="{DynamicResource ProblemBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,12">
+                <TextBlock x:Name="ProblemText" Style="{DynamicResource BodyText}" />
+            </Border>
+
+            <Border Style="{DynamicResource Card}">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="Record" Style="{DynamicResource Label}" />
+                        <ComboBox x:Name="Targets" DropDownOpened="OnTargetsOpened" SelectionChanged="OnTargetChanged" AutomationProperties.Name="What to record">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                            <ComboBox.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.HeaderTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Name}" Style="{DynamicResource Hint}" Margin="10,8,0,2" />
+                                        </DataTemplate>
+                                    </GroupStyle.HeaderTemplate>
+                                </GroupStyle>
+                            </ComboBox.GroupStyle>
+                        </ComboBox>
+                    </DockPanel>
+
+                    <WrapPanel Margin="0,14,0,0">
+                        <Button x:Name="RecordButton" Style="{DynamicResource PrimaryButton}" Content="Start recording" MinWidth="164" Margin="0,0,10,8" Click="OnRecord" />
+                    </WrapPanel>
+                    <TextBlock x:Name="Status" Style="{DynamicResource MutedText}" Margin="0,4,0,0" />
+
+                    <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,14,0,0">
+                        <StackPanel>
+                            <CheckBox x:Name="ReplaySwitch" Click="OnReplaySwitch" ToolTip="Keeps the last moments ready, so you can save something after it happened.">
+                                <TextBlock Text="Clip the last few seconds with a hotkey" Style="{DynamicResource BodyText}" FontWeight="SemiBold" />
+                            </CheckBox>
+                            <WrapPanel Margin="0,10,0,0">
+                                <StackPanel Margin="0,0,16,8">
+                                    <TextBlock Text="Clip length" Style="{DynamicResource BodyText}" Margin="0,0,0,6" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <ComboBox x:Name="ReplayLength" Width="112" SelectionChanged="OnReplayLength" AutomationProperties.Name="Clip length" />
+                                        <StackPanel x:Name="CustomLength" Orientation="Horizontal" Margin="8,0,0,0" Visibility="Collapsed">
+                                            <TextBox x:Name="CustomSeconds" Width="96" MaxLength="4" PreviewTextInput="OnCustomText" KeyDown="OnCustomKey" LostKeyboardFocus="OnCustomDone" AutomationProperties.Name="Clip length in seconds" />
+                                            <TextBlock Text="seconds" Style="{DynamicResource BodyText}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,16,8">
+                                    <TextBlock Text="Clip hotkey" Style="{DynamicResource BodyText}" Margin="0,0,0,6" />
+                                    <TextBox x:Name="ReplayKey" Width="168" PreviewKeyDown="OnShortcutKey" GotKeyboardFocus="OnShortcutFocus" LostKeyboardFocus="OnShortcutFocus" IsReadOnly="True" AutomationProperties.Name="Clip hotkey" />
+                                </StackPanel>
+                                <Button x:Name="ReplayButton" Style="{DynamicResource PlainButton}" Padding="18,9" VerticalAlignment="Bottom" Margin="0,0,0,8" Click="OnSaveReplay" />
+                            </WrapPanel>
+                            <TextBlock x:Name="ReplayKeyHint" Style="{DynamicResource Hint}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Grid x:Name="SoundGrid" Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Computer sound" Style="{DynamicResource BodyText}" Margin="0,0,0,6" />
+                            <ComboBox x:Name="Computer" SelectionChanged="OnCaptureSetting" AutomationProperties.Name="Computer sound" />
+                            <ProgressBar x:Name="ComputerMeter" Style="{DynamicResource Meter}" Margin="0,8,0,0" AutomationProperties.Name="Computer sound level" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Microphone" Style="{DynamicResource BodyText}" Margin="0,0,0,6" />
+                            <ComboBox x:Name="Microphone" DropDownOpened="OnMicrophonesOpened" SelectionChanged="OnCaptureSetting" DisplayMemberPath="Name" AutomationProperties.Name="Microphone" />
+                            <ProgressBar x:Name="MicrophoneMeter" Style="{DynamicResource Meter}" Margin="0,8,0,0" AutomationProperties.Name="Microphone level" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Expander x:Name="More" Header="Quality, recording hotkey and folder" Margin="0,16,0,0">
+                        <StackPanel Margin="2,14,2,2">
+                            <UniformGrid x:Name="QualityGrid" Columns="4">
+                                <StackPanel Margin="0,0,10,0">
+                                    <TextBlock Text="Size" Style="{DynamicResource BodyText}" Margin="0,0,0,6" />
+                                    <ComboBox x:Name="Size" SelectionChanged="OnCaptureSetting" AutomationProperties.Name="Size" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,0">
+                                    <TextBlock Text="Frames a second" Style="{DynamicResource BodyText}" Margin="0,0,0,6" />
+                                    <ComboBox x:Name="Fps" SelectionChanged="OnCaptureSetting" AutomationProperties.Name="Frames a second" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,0">
+                                    <TextBlock Text="Quality" Style="{DynamicResource BodyText}" Margin="0,0,0,6" />
+                                    <ComboBox x:Name="Quality" SelectionChanged="OnCaptureSetting" AutomationProperties.Name="Quality" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Format" Style="{DynamicResource BodyText}" Margin="0,0,0,6" />
+                                    <ComboBox x:Name="Codec" SelectionChanged="OnCaptureSetting" AutomationProperties.Name="Format" />
+                                </StackPanel>
+                            </UniformGrid>
+                            <TextBlock x:Name="SizeHint" Style="{DynamicResource Hint}" Margin="0,8,0,0" />
+
+                            <Grid x:Name="VolumeGrid" Margin="0,16,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition /><ColumnDefinition Width="20" /><ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="ComputerVolumeText" Style="{DynamicResource BodyText}" />
+                                    <Slider x:Name="ComputerVolume" Maximum="200" SmallChange="5" LargeChange="10" ValueChanged="OnVolume" AutomationProperties.Name="Computer sound volume in the clip" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock x:Name="MicrophoneVolumeText" Style="{DynamicResource BodyText}" />
+                                    <Slider x:Name="MicrophoneVolume" Maximum="200" SmallChange="5" LargeChange="10" ValueChanged="OnVolume" AutomationProperties.Name="Microphone volume in the clip" />
+                                </StackPanel>
+                            </Grid>
+                            <CheckBox x:Name="Separate" Margin="0,10,0,0" Content="Also save computer and microphone as separate tracks" Click="OnCaptureSetting" />
+                            <CheckBox x:Name="Pointer" Margin="0,8,0,0" Content="Show the mouse pointer" Click="OnCaptureSetting" />
+                            <CheckBox x:Name="Notices" Margin="0,8,0,0" Content="Show a short message on screen when recording starts or a clip is saved" Click="OnPlainSetting" />
+
+                            <StackPanel Margin="0,16,0,0">
+                                <TextBlock Text="Hotkey to start and stop recording" Style="{DynamicResource BodyText}" Margin="0,0,0,6" />
+                                <TextBox x:Name="RecordKey" Width="168" HorizontalAlignment="Left" PreviewKeyDown="OnShortcutKey" GotKeyboardFocus="OnShortcutFocus" LostKeyboardFocus="OnShortcutFocus" IsReadOnly="True" AutomationProperties.Name="Hotkey to start and stop recording" />
+                                <TextBlock x:Name="RecordKeyHint" Style="{DynamicResource Hint}" Margin="0,4,0,0" />
+                            </StackPanel>
+
+                            <DockPanel Margin="0,16,0,0">
+                                <Button DockPanel.Dock="Right" Style="{DynamicResource PlainButton}" Content="Change folder" Margin="12,0,0,0" Click="OnFolder" />
+                                <StackPanel>
+                                    <TextBlock Text="Clips folder" Style="{DynamicResource BodyText}" />
+                                    <TextBlock x:Name="Folder" Style="{DynamicResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock Style="{DynamicResource Hint}" Margin="0,16,0,0"
+                                       Text="Games are recorded with Windows' own screen capture. Nothing is loaded into the game. If a game records as black, switch it to borderless or windowed. Protected video such as Netflix records as black, and an HDR screen can look washed out. Video by FFmpeg (LGPL)." />
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </Border>
+
+            <DockPanel Margin="0,24,0,12">
+                <Button DockPanel.Dock="Right" Style="{DynamicResource PlainButton}" Content="Open folder" Click="OnOpenFolder" />
+                <Button DockPanel.Dock="Right" Style="{DynamicResource PlainButton}" Content="Play a file" Margin="0,0,10,0" Click="OnPlayFile" />
+                <TextBlock Text="Your clips" Style="{DynamicResource HeadingText}" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock x:Name="Empty" Style="{DynamicResource MutedText}" Visibility="Collapsed" Margin="0,0,0,16"
+                       Text="Clips you record show up here. You can also drop any video onto this page to play it." />
+            <ListBox x:Name="Library" Background="Transparent" BorderThickness="0" Padding="0" Margin="-4,0,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.VerticalScrollBarVisibility="Disabled" MouseDoubleClick="OnClipDoubleClick" KeyDown="OnClipKey" PreviewMouseWheel="OnLibraryWheel"
+                     AutomationProperties.Name="Your clips">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                        <Setter Property="Margin" Value="4,0,8,12" />
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Face" CornerRadius="8" BorderThickness="2" BorderBrush="Transparent" Padding="4" Background="Transparent">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource RaisedBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource TextBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Width="200">
+                            <Border Height="113" CornerRadius="6" Background="{DynamicResource LineBrush}" ClipToBounds="True">
+                                <Grid>
+                                    <Image Source="{Binding Picture}" Stretch="Uniform" />
+                                    <Border Background="#C016191C" CornerRadius="4" Padding="6,2" Margin="6" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                        <TextBlock Text="{Binding Length}" Foreground="#F1F3F4" FontSize="12" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextBrush}" FontSize="13" TextTrimming="CharacterEllipsis" Margin="2,7,2,0" ToolTip="{Binding Name}" />
+                            <TextBlock Text="{Binding Details}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="2,1,2,0" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+                <ListBox.ContextMenu>
+                    <ContextMenu Opened="OnClipMenu">
+                        <MenuItem Header="Play and trim" Click="OnClipPlay" />
+                        <MenuItem Header="Copy the file" Click="OnClipCopy" />
+                        <MenuItem Header="Show in folder" Click="OnClipShow" />
+                        <MenuItem Header="Rename" Click="OnClipRename" />
+                        <Separator />
+                        <MenuItem Header="Move to Recycle Bin" Click="OnClipDelete" />
+                    </ContextMenu>
+                </ListBox.ContextMenu>
+            </ListBox>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,4 @@
+7-Zip 26.07
+source  https://github.com/ip7z/7zip commit c1cca6e5e2f62b5db537c5ab7c2d918e6718cc9b
+built   Native/build-7z-dll.sh with x86_64-w64-mingw32-g++-posix (GCC) 13-posix
+sha256  336785b8cf4ea26e5751820096b600336e1475bf6b8ff8b0cdbe9a20e9e8568c

@@ -1,0 +1,334 @@
+<UserControl x:Class="Essentials.Tools.WindowManager.Views.WindowManagerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:Essentials.Tools.WindowManager.Views"
+             Foreground="{DynamicResource TextBrush}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf" />
+        <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource PlainButton}">
+            <Setter Property="Padding" Value="11,6" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="LineHeight" Value="18" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style TargetType="TabItem">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Face" Margin="0,0,20,0" Padding="1,8,1,7" BorderThickness="0,0,0,3" BorderBrush="Transparent" Background="Transparent" Cursor="Hand">
+                            <ContentPresenter ContentSource="Header" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Row" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,3" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Face" CornerRadius="6" BorderThickness="1" BorderBrush="Transparent" Background="Transparent" Padding="8,7">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource RaisedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource RaisedBrush}" />
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="0.42*" MaxWidth="320" />
+            <ColumnDefinition Width="14" />
+            <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Side by side, or the list on top when the page is narrow. See Arrange. -->
+        <DockPanel x:Name="WindowPanel" Grid.RowSpan="2">
+            <TextBlock DockPanel.Dock="Top" Text="Open windows" Style="{StaticResource HeadingText}" Margin="0,8,0,10" />
+            <Grid>
+                <ListBox x:Name="WindowList" Background="Transparent" BorderThickness="0" Padding="0" ItemContainerStyle="{StaticResource Row}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnWindowSelected"
+                         AutomationProperties.Name="Open windows">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Image Source="{Binding Icon}" Width="22" Height="22" Margin="0,0,9,0" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" ToolTip="{Binding Title}">
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontSize="14" Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource MutedBrush}" Text="{Binding Size}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Content="{Binding PinText}" Click="OnPinClick" Padding="9,4" FontSize="12" Margin="6,0,0,0"
+                                        AutomationProperties.Name="{Binding PinLabel}" ToolTip="Keep this window above the others">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource PlainButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="NoWindows" Text="No windows are open. Open an app and it shows up here." Style="{StaticResource MutedText}" Visibility="Collapsed" />
+            </Grid>
+        </DockPanel>
+
+        <TabControl x:Name="Tabs" Focusable="False" Grid.Column="2" Grid.RowSpan="2" Background="Transparent" BorderThickness="0" Padding="0">
+            <!-- Size -->
+            <TabItem Header="Size">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Padding="0,0,14,0">
+                    <StackPanel Margin="4,16,4,8">
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,12,12">
+                                <TextBlock Text="Width" Style="{StaticResource Label}" />
+                                <TextBox x:Name="WidthBox" Width="96" MaxLength="6" KeyDown="OnSizeKeyDown" AutomationProperties.Name="Width in pixels" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,12">
+                                <TextBlock Text="Height" Style="{StaticResource Label}" />
+                                <TextBox x:Name="HeightBox" Width="96" MaxLength="6" KeyDown="OnSizeKeyDown" AutomationProperties.Name="Height in pixels" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,12">
+                                <TextBlock Text="Position" Style="{StaticResource Label}" />
+                                <ComboBox x:Name="PositionBox" Width="170" SelectedIndex="0" SelectionChanged="OnPositionChanged" AutomationProperties.Name="Position">
+                                    <ComboBoxItem Content="Keep where it is" />
+                                    <ComboBoxItem Content="Centre on its screen" />
+                                    <ComboBoxItem Content="Exact position" />
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel x:Name="LeftPanel" Margin="0,0,12,12" Visibility="Collapsed">
+                                <TextBlock Text="From the left" Style="{StaticResource Label}" />
+                                <TextBox x:Name="LeftBox" Width="96" MaxLength="6" Text="0" KeyDown="OnSizeKeyDown" AutomationProperties.Name="Pixels from the left of its screen" />
+                            </StackPanel>
+                            <StackPanel x:Name="TopPanel" Margin="0,0,12,12" Visibility="Collapsed">
+                                <TextBlock Text="From the top" Style="{StaticResource Label}" />
+                                <TextBox x:Name="TopBox" Width="96" MaxLength="6" Text="0" KeyDown="OnSizeKeyDown" AutomationProperties.Name="Pixels from the top of its screen" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <CheckBox x:Name="ContentOnly" Content="Leave out the title bar and borders" Click="OnContentOnlyClick" />
+                        <TextBlock Text="Use this when a recording or stream has to be exactly this size." Style="{StaticResource Label}" Margin="0,2,0,16" />
+                        <WrapPanel>
+                            <Button x:Name="ApplyButton" Content="Resize window" Style="{StaticResource PrimaryButton}" Click="OnApplyClick" Margin="0,0,10,10" />
+                            <Button Content="Save as preset" Style="{StaticResource PlainButton}" Padding="16,11" Click="OnSavePresetClick" Margin="0,0,10,10" />
+                        </WrapPanel>
+
+                        <TextBlock Text="Presets" Style="{StaticResource HeadingText}" Margin="0,16,0,2" />
+                        <TextBlock x:Name="PresetHint" Style="{StaticResource Label}" Margin="0,0,0,10" />
+                        <Border x:Name="PresetEditor" Visibility="Collapsed" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="8" Padding="16,14,6,6" Margin="0,0,0,14">
+                            <StackPanel>
+                                <WrapPanel>
+                                    <StackPanel Margin="0,0,10,10">
+                                        <TextBlock Text="Name" Style="{StaticResource Label}" />
+                                        <TextBox x:Name="PresetName" Width="170" MaxLength="40" AutomationProperties.Name="Preset name" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,10">
+                                        <TextBlock Text="Width" Style="{StaticResource Label}" />
+                                        <TextBox x:Name="PresetWidth" Width="84" MaxLength="6" AutomationProperties.Name="Preset width" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,10">
+                                        <TextBlock Text="Height" Style="{StaticResource Label}" />
+                                        <TextBox x:Name="PresetHeight" Width="84" MaxLength="6" AutomationProperties.Name="Preset height" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,10">
+                                        <TextBlock Text="Shortcut" Style="{StaticResource Label}" />
+                                        <v:ShortcutBox x:Name="PresetShortcut" Style="{StaticResource {x:Type TextBox}}" Width="190" AutomationProperties.Name="Preset shortcut" />
+                                    </StackPanel>
+                                </WrapPanel>
+                                <CheckBox x:Name="PresetContentOnly" Content="Leave out the title bar and borders" Margin="0,0,0,12" />
+                                <WrapPanel>
+                                    <Button Content="Save preset" Style="{StaticResource SmallButton}" Click="OnPresetDoneClick" />
+                                    <Button Content="Cancel" Style="{StaticResource SmallButton}" Click="OnPresetCancelClick" />
+                                    <Button x:Name="PresetDelete" Content="Delete preset" Style="{StaticResource SmallButton}" Click="OnPresetDeleteClick" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                        <ItemsControl x:Name="PresetList" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,10,10">
+                                        <Button Style="{StaticResource PlainButton}" Width="164" MinHeight="78" HorizontalContentAlignment="Left" Padding="13,10" Click="OnPresetClick">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="92" HorizontalAlignment="Left" />
+                                                <TextBlock Text="{Binding Size}" Margin="0,2,0,0" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Content="Edit" Style="{StaticResource PlainButton}" BorderThickness="0" FontSize="12" Padding="8,4" Margin="6"
+                                                HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnEditPresetClick" AutomationProperties.Name="{Binding EditLabel}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Layouts -->
+            <TabItem Header="Layouts">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Padding="0,0,14,0">
+                    <StackPanel Margin="4,16,4,8">
+                        <StackPanel x:Name="ScreenPanel" Margin="0,0,0,12">
+                            <TextBlock Text="Use this layout on" Style="{StaticResource Label}" />
+                            <ComboBox x:Name="ScreenBox" MaxWidth="320" HorizontalAlignment="Left" MinWidth="220" DisplayMemberPath="Name" SelectionChanged="OnScreenChanged" AutomationProperties.Name="Screen" />
+                        </StackPanel>
+                        <ListBox x:Name="LayoutList" Background="Transparent" BorderThickness="0" Padding="0" Margin="-4,-4,-4,0" SelectionChanged="OnLayoutSelected"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Layouts"
+                                 PreviewMouseWheel="OnPassWheelOn">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel Margin="4" /></ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource Row}">
+                                    <Setter Property="Margin" Value="0,0,6,6" />
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Width="92">
+                                        <v:ZoneMap Layout="{Binding}" Height="44" />
+                                        <TextBlock Text="{Binding Name}" FontSize="12" Margin="0,5,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextBrush}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <v:ZoneMap x:Name="Map" IsEditable="True" Height="240" Margin="-3,8,-3,8" HorizontalAlignment="Left" AutomationProperties.Name="Zones of this layout" />
+                        <TextBlock Style="{StaticResource Label}" Margin="0,0,0,10" Text="Click a zone to select it, or double-click to move the window there. Drag a line to resize the zones." />
+                        <WrapPanel>
+                            <Button x:Name="ToZoneButton" Style="{StaticResource PrimaryButton}" Padding="18,8" Margin="0,0,8,8" Click="OnToZoneClick" />
+                            <Button Content="Fill with open windows" Style="{StaticResource PlainButton}" Padding="16,8" Margin="0,0,8,8" Click="OnFillClick" />
+                        </WrapPanel>
+                        <WrapPanel>
+                            <Button x:Name="ColumnsButton" Content="Split left and right" Style="{StaticResource SmallButton}" Click="OnSplitColumnsClick" />
+                            <Button x:Name="RowsButton" Content="Split top and bottom" Style="{StaticResource SmallButton}" Click="OnSplitRowsClick" />
+                            <Button x:Name="RemoveZoneButton" Content="Remove zone" Style="{StaticResource SmallButton}" Click="OnRemoveZoneClick" />
+                        </WrapPanel>
+
+                        <WrapPanel Margin="0,10,0,0">
+                            <StackPanel Margin="0,0,14,10">
+                                <TextBlock Text="Layout name" Style="{StaticResource Label}" />
+                                <TextBox x:Name="LayoutName" Width="180" MaxLength="40" LostKeyboardFocus="OnLayoutNameDone" KeyDown="OnLayoutNameKeyDown" AutomationProperties.Name="Layout name" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,14,10">
+                                <TextBlock x:Name="GapLabel" Style="{StaticResource Label}" />
+                                <Slider x:Name="GapSlider" IsMoveToPointEnabled="True" Width="180" Maximum="40" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="OnGapChanged" AutomationProperties.Name="Gap between zones in pixels" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <Button Content="New layout" Style="{StaticResource SmallButton}" Click="OnNewLayoutClick" />
+                            <Button Content="Duplicate" Style="{StaticResource SmallButton}" Click="OnDuplicateLayoutClick" />
+                            <Button x:Name="DeleteLayoutButton" Content="Delete layout" Style="{StaticResource SmallButton}" Click="OnDeleteLayoutClick" />
+                        </WrapPanel>
+
+                        <CheckBox x:Name="DragWithShift" Margin="0,14,0,0" Content="Hold Shift while dragging a window to drop it in a zone" Click="OnDragWithShiftClick" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Arrangements -->
+            <TabItem Header="Arrangements">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Padding="0,0,14,0">
+                    <StackPanel Margin="4,16,4,8">
+                        <TextBlock Style="{StaticResource BodyText}" Text="Save where all your windows are now, and put them back later. Apps that are closed are not opened for you." Margin="0,0,0,14" />
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,10,10">
+                                <TextBlock Text="Name" Style="{StaticResource Label}" />
+                                <TextBox x:Name="ArrangementName" Width="200" MaxLength="40" KeyDown="OnArrangementNameKeyDown" AutomationProperties.Name="Arrangement name" />
+                            </StackPanel>
+                            <Button Content="Save windows as they are" Style="{StaticResource PrimaryButton}" Padding="18,8" VerticalAlignment="Bottom" Margin="0,0,0,10" Click="OnCaptureClick" />
+                        </WrapPanel>
+                        <ItemsControl x:Name="ArrangementList" Focusable="False" Margin="0,12,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,4">
+                                        <DockPanel>
+                                            <WrapPanel DockPanel.Dock="Right">
+                                                <Button Content="Put back" Style="{StaticResource SmallButton}" Click="OnRestoreClick" />
+                                                <Button Content="Delete" Style="{StaticResource SmallButton}" Margin="0,0,0,8" Click="OnDeleteArrangementClick" />
+                                            </WrapPanel>
+                                            <StackPanel Margin="0,0,12,8">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Windows.Count, StringFormat='Windows: {0}'}" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Shortcuts -->
+            <TabItem Header="Shortcuts">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Padding="0,0,14,0">
+                    <StackPanel Margin="4,16,4,8">
+                        <TextBlock Style="{StaticResource BodyText}" Text="These work everywhere, on the window you are using. Click a box and press the keys you want. Backspace turns a shortcut off." Margin="0,0,0,14" />
+                        <StackPanel x:Name="ActionShortcuts" />
+                        <TextBlock Text="Move to a zone" Style="{StaticResource HeadingText}" Margin="0,14,0,2" />
+                        <TextBlock Style="{StaticResource Label}" Text="Hold these keys and press 1 to 9 for the zone." Margin="0,0,0,8" />
+                        <ComboBox x:Name="ZoneKeysBox" Width="220" HorizontalAlignment="Left" SelectionChanged="OnZoneKeysChanged" AutomationProperties.Name="Keys for zones" />
+                        <TextBlock x:Name="ZoneKeysProblem" Style="{StaticResource Label}" Foreground="{DynamicResource ProblemBrush}" Margin="0,8,0,0" />
+                        <TextBlock Style="{StaticResource Label}" Margin="0,20,0,0" Text="Ctrl+Alt is the same as AltGr on many keyboards, so it can get in the way of typing characters such as €. Presets get their shortcut under Edit on the Size page." />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <Border Grid.Row="2" Grid.ColumnSpan="3" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,8,0,0">
+            <DockPanel>
+                <Button x:Name="UndoButton" DockPanel.Dock="Right" Content="Undo last move" Style="{StaticResource PlainButton}" Padding="12,6" FontSize="13" Click="OnUndoClick" />
+                <TextBlock x:Name="Status" Style="{StaticResource BodyText}" VerticalAlignment="Center" Margin="0,0,14,0" AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>
