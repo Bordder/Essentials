@@ -4,11 +4,15 @@ One Windows app that holds twelve everyday tools: volume mixer, app launcher, fi
 screenshots, window manager, taskbar settings, clips, game overlay, hardware monitor and benchmark.
 
 **This is a beta.** It passed its automated tests, but most of it has barely been used on real Windows yet. Downloads are
-under [Releases](https://github.com/alfbaggers/Essentials/releases). Extract the whole zip and start `Essentials.exe` inside
-the folder. For a desktop icon use Settings > Add desktop shortcut, because the exe needs the files beside it.
+under [Releases](https://github.com/alfbaggers/Essentials/releases). Run `Essentials-<version>-setup.exe`. It adds
+Essentials to the Start menu, needs no administrator, and can be removed again under Settings > Apps > Installed apps.
+The app tells you when there is a new version and installs it when you press the button.
+
+If you'd rather not install it, extract the whole zip and start `Essentials.exe` inside the folder.
 
 The app is not signed, so SmartScreen will probably warn about it. Where Windows 11's Smart App Control is on, it can block
-the app or parts of it. It is known to have blocked one of the video files in beta 2, which stops Clips from working.
+the setup file, the app or parts of it. If it blocks the setup file, try the zip. It is known to have blocked one of the
+video files in beta 2, which stops Clips from working.
 
 Nothing injects into, hooks or reads the memory of a game. Nobody can promise how every anti-cheat reacts, so try the
 game tools offline first.
@@ -20,11 +24,15 @@ Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to bu
 ```
 dotnet run --project src/Essentials.App
 dotnet test tests/Essentials.Core.Tests
-dotnet publish src/Essentials.App -c Release -r win-x64 --self-contained -o publish
+scripts/package.sh /tmp/release
 ```
+
+`package.sh` makes the setup file and the zip on Linux, and also needs `nsis` and `zip`. The app finds a new version by the
+name of the attached setup file, so attach it to the release without renaming it.
 
 - `src/Essentials.Core` has no UI: the tool contract, the catalogue, menu behaviour, settings and shortcuts.
 - `src/Essentials.App` is the WPF app.
+- `installer` is the setup file. The app does the closing and cleaning up itself, in `src/Essentials.App/Maintenance.cs`.
 - `src/Shared` holds code that several tools use.
 - `src/Tools` holds one project per tool. See [docs/ADDING-A-TOOL.md](docs/ADDING-A-TOOL.md).
 

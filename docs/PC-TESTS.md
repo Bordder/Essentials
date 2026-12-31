@@ -10,6 +10,13 @@ every anti-cheat reacts.
 
 **Clips says Windows blocked a file?** That is Smart App Control, because the app isn't signed yet. The other tools still work.
 
+## Before anything else: the setup file
+
+- Run `Essentials-<version>-setup.exe`. Does Windows let it start? If Smart App Control blocks it, use the zip instead.
+- Is Essentials in the Start menu afterwards, and does it still have your settings from the unzipped copy?
+- When you're done testing everything: uninstall it under Settings > Apps > Installed apps while it's open. The right-click
+  entries, Start with Windows and the taskbar changes should be gone too.
+
 ## First: 15 minutes
 
 1. **Menu:** scroll, search, open and close a few tools, and switch between light and dark.
@@ -44,6 +51,6 @@ every anti-cheat reacts.
   open again as the new version and keep your settings. Try it once while Clips is recording: it should refuse.
 - **Restart the PC:** does File Search still find new files? Does Start with Windows work?
 
-## Before you delete the app
+## Before you delete an unzipped copy
 
-Switch off the right-click entries and Start with Windows, and use Put everything back in Taskbar & Start.
+Uninstalling does this for you. With the zip, do it by hand: switch off the right-click entries and Start with Windows, and use Put everything back in Taskbar & Start.

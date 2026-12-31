@@ -30,6 +30,7 @@ The unRAR restriction means that the RAR code may not be used to make a program 
 | HidSharp 2.6.4 | Apache 2.0 | https://software.seekye.com/hidsharp |
 | Mono.Posix.NETStandard 1.0.0 | MIT | https://github.com/mono/mono |
 | Microsoft.Diagnostics.Tracing.TraceEvent 4.0.2 | MIT | https://github.com/microsoft/perfview |
+| [NSIS](https://nsis.sourceforge.io/License) 3.09, which the setup file is made with | zlib/libpng, and CPL 1.0 for its LZMA part | https://nsis.sourceforge.io |
 
 MPL 2.0: https://www.mozilla.org/MPL/2.0/
 

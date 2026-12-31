@@ -60,7 +60,7 @@ Var DataBox
 
 !define MUI_ICON "..\src\Essentials.App\Assets\essentials.ico"
 !define MUI_UNICON "..\src\Essentials.App\Assets\essentials.ico"
-!define MUI_ABORTWARNING
+!define MUI_WELCOMEFINISHPAGE_BITMAP "side.bmp"
 !define MUI_FINISHPAGE_TITLE "Essentials is installed"
 !define MUI_FINISHPAGE_TEXT "You'll find it in the Start menu. To remove it later, use Settings > Apps > Installed apps."
 !define MUI_FINISHPAGE_RUN
@@ -99,11 +99,19 @@ UninstPage custom un.OptionsPage un.OptionsLeave
     ${EndIf}
 !macroend
 
+; Says what is going on. NSIS's own lines, such as full commands, stay out of the window.
+!macro Step text
+    SetDetailsPrint both
+    DetailPrint "${text}"
+    SetDetailsPrint none
+!macroend
+!define Step "!insertmacro Step"
+
 !macro OneAtATime
     System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Essentials.Setup") p .r1 ?e'
     Pop $0
     ${If} $0 = 183 ; ERROR_ALREADY_EXISTS
-        MessageBox MB_OK|MB_ICONEXCLAMATION "Essentials setup is already open." /SD IDOK
+        MessageBox MB_OK|MB_ICONEXCLAMATION "Setup or uninstall of Essentials is already open." /SD IDOK
         SetErrorLevel 2
         Quit
     ${EndIf}
@@ -343,20 +351,18 @@ Section "Essentials"
     RMDir /r "$INSTDIR\app.new"
     RMDir /r "$INSTDIR\app.old"
 
-    DetailPrint "Unpacking..."
-    SetDetailsPrint none
+    ${Step} "Unpacking..."
     ClearErrors
     SetOverwrite try
     SetOutPath "$INSTDIR\app.new"
     File /r "${APP}/*"
     SetOutPath "$TEMP" ; a folder can't be moved while it is the current one
-    SetDetailsPrint both
     ${If} ${Errors}
         ${Fail} "Essentials could not be unpacked. Your antivirus may have blocked a file."
     ${EndIf}
     ${Log} "Unpacked"
 
-    DetailPrint "Closing Essentials..."
+    ${Step} "Closing Essentials..."
     ${Do}
         ClearErrors
         ExecWait '"$INSTDIR\app.new\Essentials.exe" --quit' $0
@@ -376,7 +382,7 @@ Section "Essentials"
         ${EndIf}
     ${Loop}
 
-    DetailPrint "Installing..."
+    ${Step} "Installing..."
     ${If} ${FileExists} "$INSTDIR\app\Essentials.exe"
         !insertmacro MoveFolder "$INSTDIR\app" "$INSTDIR\app.old"
         ${If} ${Errors}
@@ -468,7 +474,7 @@ Section "Uninstall"
     SetOutPath "$TEMP"
 
     ${If} ${FileExists} "$INSTDIR\app\Essentials.exe"
-        DetailPrint "Closing Essentials..."
+        ${Step} "Closing Essentials..."
         ${Do}
             ClearErrors
             ExecWait '"$INSTDIR\app\Essentials.exe" --quit' $0
@@ -487,7 +493,7 @@ Section "Uninstall"
             again:
         ${Loop}
 
-        DetailPrint "Undoing changes to Windows..."
+        ${Step} "Undoing changes to Windows..."
         ${If} $0 != blocked
             ExecWait '"$INSTDIR\app\Essentials.exe" --remove-traces' $0
         ${EndIf}
@@ -496,7 +502,7 @@ Section "Uninstall"
             MessageBox MB_OK|MB_ICONEXCLAMATION "Some changes to Windows could not be undone, such as right-click entries or taskbar settings. The rest will still be removed." /SD IDOK
         ${EndIf}
 
-        DetailPrint "Removing files..."
+        ${Step} "Removing files..."
         !insertmacro MoveFolder "$INSTDIR\app" "$INSTDIR\app.old"
         ${If} ${Errors}
             ${Log} "Failed: a file is in use"
