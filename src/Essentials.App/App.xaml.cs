@@ -32,6 +32,7 @@ public partial class App : Application
     private MainWindow _window = null!;
     private CommandBatcher _batcher = null!;
     private ExplorerMenuService _explorerMenu = null!;
+    private Updates _updates = null!;
     private volatile bool _exiting;
     private volatile bool _reopen;
 
@@ -77,8 +78,9 @@ public partial class App : Application
         void RunCommand(ToolCommand c) => Dispatcher.BeginInvoke(() => { if (!_exiting) _host.Run(c, menu.All); });
         _explorerMenu = new ExplorerMenuService(RunCommand, _log);
         _host = new ToolHost(_dataRoot, _hotkeys, _explorerMenu, _log, OpenPage);
-        _tray = new TrayIcon(ShowWindow, ExitApp);
-        _window = new MainWindow(menu, new SettingsModel(_settings, SaveSettings, _theme), _settings, _log);
+        _updates = new Updates(_dataRoot, () => !_window.IsVisible, _settings, _log);
+        _tray = new TrayIcon(ShowWindow, () => { ShowWindow(); _window.ShowUpdates(); }, ExitApp, _updates.Model);
+        _window = new MainWindow(menu, new SettingsModel(_settings, SaveSettings, _theme, _updates), _settings, _log);
         _window.SourceInitialized += (_, _) => _theme.StyleTitleBar(_window);
         _window.Closing += (_, args) =>
         {
@@ -92,6 +94,8 @@ public partial class App : Application
         _host.StartAll(menu.All);
         _batcher = new CommandBatcher(BatchQuietTime, RunCommand);
         _explorerMenu.Start();
+        StartupEntry.Repair(_updates.IsInstalled);
+        _updates.Start();
         _ = CommandPipe.ListenAsync(PipeName, _batcher.Add, (message, error) => _log.Write("app", message, error), _stopListening.Token);
         if (hasCommand) _batcher.Add(command!);
         else if (e.Args.Contains(ToolCommand.ToolArgument)) _log.Write("app", "The command line was not understood");
@@ -151,6 +155,7 @@ public partial class App : Application
         if (_exiting) return;
         _exiting = true;
         _stopListening.Cancel();
+        _updates.Dispose();
         _explorerMenu.Dispose();
         _batcher.Dispose();
         SaveSettings();

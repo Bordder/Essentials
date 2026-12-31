@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Threading;
+using Essentials.Core;
 using Essentials.Telemetry;
 using Essentials.Telemetry.Windows;
 
@@ -27,6 +28,8 @@ public sealed class Recording
         (_settings, _keep) = (settings, keep);
         _timer.Tick += (_, _) => Tick();
     }
+
+    private IDisposable? _work;
 
     public RecordingStep Step { get; private set; }
 
@@ -142,6 +145,8 @@ public sealed class Recording
     {
         if (step == Step && message == Message) return;
         (Step, Message) = (step, message);
+        if (step == RecordingStep.Idle) { _work?.Dispose(); _work = null; }
+        else _work ??= Work.Begin("Benchmark is recording a game");
         Changed?.Invoke();
     }
 

@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Essentials.Core;
+using Essentials.Core.Updates;
 
 namespace Essentials.App;
 
@@ -23,6 +24,7 @@ public partial class MainWindow : Window
     private readonly MenuModel _menu;
     private readonly AppSettings _settings;
     private readonly AppLog _log;
+    private readonly UpdateModel _updates;
     private readonly DispatcherTimer _revealAfterClick;
     private ToolEntry? _watched;
     private int _wheel;
@@ -35,6 +37,7 @@ public partial class MainWindow : Window
         _log = log;
         DataContext = menu;
         SettingsPage.DataContext = settingsModel;
+        UpdateButton.DataContext = _updates = settingsModel.Update;
         _revealAfterClick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(GetDoubleClickTime() + 50) };
         _revealAfterClick.Tick += (_, _) => RevealSelected();
 
@@ -122,6 +125,25 @@ public partial class MainWindow : Window
     private void OnOpenDataFolder(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo(System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Essentials")) { UseShellExecute = true });
+
+    // ---- Updates ----
+
+    public void ShowUpdates()
+    {
+        ShowSettings(true);
+        SettingsPage.ScrollToTop();
+    }
+
+    /// <summary>Starts the update, and shows the settings because progress and problems are there.</summary>
+    private async void OnMenuUpdateClick(object sender, RoutedEventArgs e)
+    {
+        ShowUpdates();
+        if (!_updates.IsWorking) await _updates.Press();
+    }
+
+    private async void OnUpdateClick(object sender, RoutedEventArgs e) => await _updates.Press();
+
+    private void OnReleasePageClick(object sender, RoutedEventArgs e) => _updates.OpenPage();
 
     private void OnAddShortcut(object sender, RoutedEventArgs e)
     {

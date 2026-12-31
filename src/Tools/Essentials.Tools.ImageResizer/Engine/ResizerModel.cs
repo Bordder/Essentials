@@ -185,6 +185,7 @@ public sealed class ResizerModel : Observable
     public async Task StartAsync()
     {
         if (!CanStart) return;
+        using var busy = Work.Begin("Image Resizer is resizing pictures");
         using var stop = _stop = new CancellationTokenSource();
         var rows = Files.ToArray();
         (Progress, Summary, FirstOutput, AllWell) = (0, "", null, false);

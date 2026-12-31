@@ -40,6 +40,8 @@ every anti-cheat reacts.
   and may do nothing on Windows 11.
 - **Volume Mixer:** send one app to another device, and unplug a device while sound is playing.
 - **Two screens:** try Screenshots, Window Manager and App Launcher on both.
+- **Update button:** when a newer version is out, a yellow button appears under the menu. Press it. Essentials should close,
+  open again as the new version and keep your settings. Try it once while Clips is recording: it should refuse.
 - **Restart the PC:** does File Search still find new files? Does Start with Windows work?
 
 ## Before you delete the app

@@ -384,6 +384,7 @@ public partial class PlayerView : UserControl, IDisposable
             Mute = NoSound.IsChecked == true,
             Log = message => _controller.Log(message),
         };
+        using var busy = Core.Work.Begin("Clips is saving a clip");
         _export = new CancellationTokenSource();
         SaveButton.Content = "Cancel";
         ExportProgress.Value = 0;

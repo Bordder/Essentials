@@ -19,7 +19,7 @@ public sealed class ClipsController : IDisposable
     private Recorder? _recorder;
     private SoundInput? _computerInput;
     private DateTime _recordingSince;
-    private string? _recordingPath;
+    private IDisposable? _recordingWork;
     private bool _busy;
     private int _retries;
 
@@ -27,8 +27,17 @@ public sealed class ClipsController : IDisposable
     public CaptureTarget? Target { get; private set; }
 
     /// <summary>The clip being written now.</summary>
-    public string? RecordingPath => _recordingPath;
-    public bool IsRecording => _recordingPath is not null;
+    public string? RecordingPath
+    {
+        get;
+        private set
+        {
+            field = value;
+            _recordingWork?.Dispose();
+            _recordingWork = value is null ? null : Work.Begin("Clips is recording");
+        }
+    }
+    public bool IsRecording => RecordingPath is not null;
     public bool IsReplayOn => _recorder is { HasReplay: true };
     public bool IsBusy => _busy;
     public TimeSpan RecordingFor => IsRecording ? DateTime.UtcNow - _recordingSince : TimeSpan.Zero;
@@ -192,6 +201,7 @@ public sealed class ClipsController : IDisposable
     {
         if (_busy) return;
         _busy = true;
+        using var busy = Work.Begin("Clips is busy");
         Changed?.Invoke();
         try { await action(); }
         catch (Exception error)
@@ -215,17 +225,17 @@ public sealed class ClipsController : IDisposable
         Directory.CreateDirectory(Settings.Folder);
         CheckSpace();
         if (_recorder is null) await OpenRecorder(replay: false);
-        _recordingPath = ClipMath.NewPath(Settings.Folder, ClipName(), DateTime.Now);
+        RecordingPath = ClipMath.NewPath(Settings.Folder, ClipName(), DateTime.Now);
         _recordingSince = DateTime.UtcNow;
-        _recorder!.BeginRecording(_recordingPath);
+        _recorder!.BeginRecording(RecordingPath);
         ShowNotice("Recording started");
     }
 
     private async Task StopRecording()
     {
-        var path = _recordingPath!;
+        var path = RecordingPath!;
         var length = RecordingFor;
-        _recordingPath = null;
+        RecordingPath = null;
         try
         {
             await _recorder!.EndRecording();
@@ -289,8 +299,8 @@ public sealed class ClipsController : IDisposable
         var again = Settings.Replay;
         await Exclusive(async () =>
         {
-            var path = _recordingPath;
-            _recordingPath = null;
+            var path = RecordingPath;
+            RecordingPath = null;
             try
             {
                 if (path is not null)

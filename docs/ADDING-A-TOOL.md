@@ -79,6 +79,7 @@ taskbar or screen capture has to be tried on a real Windows PC before you call i
 | A right-click entry in Explorer | `context.ExplorerMenu`, see below |
 | To bring the app forward with your page open | `context.OpenPage()` |
 | A log | `context.Log(message, error)` |
+| An update not to interrupt your work | `using (Work.Begin("Clips is recording"))` around it |
 | Tray icon, start with Windows, theme | The app has these. Do not add your own. |
 
 All `ITool` calls arrive on the UI thread. Do slow work with `Task.Run`. If `Start` or `CreateView` throws, the

@@ -1,3 +1,4 @@
+using System.IO;
 using Microsoft.Win32;
 
 namespace Essentials.App;
@@ -19,6 +20,18 @@ public static class StartupEntry
             using var key = Registry.CurrentUser.OpenSubKey(RunKey);
             return string.Equals(key?.GetValue(ValueName) as string, Command, StringComparison.OrdinalIgnoreCase);
         }
+    }
+
+    /// <summary>
+    /// Points the entry at this copy after the app moved. A zip copy tried out beside another one leaves the
+    /// entry alone while that other copy still exists.
+    /// </summary>
+    public static void Repair(bool isInstalled)
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+        if (IsOn || key?.GetValue(ValueName) is not string old) return;
+        var target = old.StartsWith('"') ? old.Split('"')[1] : old;
+        if (isInstalled || !File.Exists(target)) Set(true);
     }
 
     public static void Set(bool on)

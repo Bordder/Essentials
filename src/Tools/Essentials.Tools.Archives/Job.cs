@@ -50,6 +50,7 @@ public sealed class Job : Observable
     {
         while (true)
         {
+            using var busy = Core.Work.Begin("Archives is working on files");
             var job = new Job(title);
             show(job);
             job._timer.Start();
