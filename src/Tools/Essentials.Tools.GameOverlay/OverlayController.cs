@@ -13,7 +13,6 @@ public sealed class OverlayController
     private OverlayWindow? _window;
     private IDisposable? _sensors, _frames;
     private ForegroundApp? _last;
-    private (int Id, string Name) _named;
     private int? _desktop;
 
     public OverlayController(OverlaySettings settings)
@@ -94,25 +93,21 @@ public sealed class OverlayController
             _window = null;
             return;
         }
-        var source = FindSource(app!);
+        var frames = FindFrames(app!);
         _window ??= new OverlayWindow();
-        _window.Panel.Show(_settings, OverlayContent.Build(_settings.Items, source.Frames, _telemetry.Figures, _settings.WarnAt, source: source.Label), source.Frames?.Recent ?? []);
+        _window.Panel.Show(_settings, OverlayContent.Build(_settings.Items, frames, _telemetry.Figures, _settings.WarnAt), frames?.Recent ?? []);
         _window.Place(app!.FillsScreen ? app.Monitor : app.WorkArea, _settings.Corner); // beside the taskbar, not on it
     }
 
-    private FrameSource FindSource(ForegroundApp app)
+    private LiveFrames? FindFrames(ForegroundApp app)
     {
-        if (_named.Id != app.ProcessId) _named = (app.ProcessId, app.IsEssentials ? "Essentials" : app.Name());
         var own = _telemetry.Frames.Live(app.ProcessId);
-        LiveFrames? desktop = null;
-        if (own is null && !app.FillsScreen)
+        if (own is not null || app.FillsScreen) return own;
+        if (_desktop is null || _telemetry.Frames.Live(_desktop.Value) is not { } desktop)
         {
-            if (_desktop is null || (desktop = _telemetry.Frames.Live(_desktop.Value)) is null)
-            {
-                _desktop = ForegroundApp.DesktopProcessId(); // it gets a new id when Windows restarts it
-                if (_desktop is { } id) desktop = _telemetry.Frames.Live(id);
-            }
+            _desktop = ForegroundApp.DesktopProcessId(); // it gets a new id when Windows restarts it
+            desktop = _desktop is { } id ? _telemetry.Frames.Live(id) : null;
         }
-        return FrameSource.Pick(own, _named.Name, app.FillsScreen, desktop);
+        return OverlayContent.PickFrames(own, app.FillsScreen, desktop);
     }
 }

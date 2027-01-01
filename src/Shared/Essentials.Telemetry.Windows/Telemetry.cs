@@ -52,6 +52,30 @@ public sealed class TelemetryService
     /// <summary>False when PawnIO is not installed. Null until the helper has looked.</summary>
     public bool? DriverInstalled { get; private set; }
 
+    /// <summary>What to tell the person about the extra sensors, and what the button beside it does.</summary>
+    public (string Title, string Text, string Button) DriverAdvice => DriverState switch
+    {
+        FeatureState.On when DriverInstalled == false => ("The PawnIO driver isn't installed",
+            "Processor temperature, fans and voltages need it. Install PawnIO from its own site, then turn this off and on. It stays on the PC until you uninstall it in Windows Settings, and an anti-cheat can object to it even while this is off.",
+            "Turn off"),
+        FeatureState.On => ("Extra sensors are on",
+            "Turn them off before you play online. To remove the driver itself, uninstall PawnIO in Windows Settings.",
+            "Turn off"),
+        FeatureState.Starting => ("Starting the extra sensors", "Windows asks for permission first.", "Cancel"),
+        FeatureState.Failed => ("Extra sensors are off", DriverProblem ?? "", "Try again"),
+        _ => ("Processor temperature, fans and voltages are off",
+            "They need administrator rights and a hardware driver called PawnIO. Some anti-cheats object to such drivers, and FACEIT has blocked this one. Use it to find a problem, not while you play online.",
+            "Turn on"),
+    };
+
+    /// <summary>The button beside <see cref="DriverAdvice"/>.</summary>
+    public Task SwitchDriverAsync()
+    {
+        if (DriverState is not (FeatureState.On or FeatureState.Starting)) return TurnOnDriverAsync();
+        TurnOffDriver();
+        return Task.CompletedTask;
+    }
+
     /// <summary>New readings, once a second while a tool uses them.</summary>
     public event Action? Updated;
 
@@ -272,7 +296,7 @@ public sealed class TelemetryService
         if (DateTime.UtcNow - _driverReadAt < HelperReadingsLast)
         {
             // Both sources describe the same processor, so list it once.
-            readings.AddRange(_driverReadings.Select(r => r.Part == HardwarePart.Cpu ? r with { Hardware = processorName } : r));
+            readings = SensorReading.Merge(readings, _driverReadings.Select(r => r.Part == HardwarePart.Cpu ? r with { Hardware = processorName } : r));
         }
         Readings = readings;
         Figures = KeyFigures.From(readings);

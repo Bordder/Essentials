@@ -36,6 +36,30 @@ public class SensorTests
     }
 
     [Fact]
+    public void A_ryzen_with_its_own_graphics_beside_an_nvidia_card_gives_every_figure()
+    {
+        // The readings of a real 7800X3D with an RTX 5060.
+        var figures = KeyFigures.From([
+            Read("Cpu", "7800X3D", "Total", SensorKind.Load, 27), Read("Cpu", "7800X3D", "Package", SensorKind.Power, 47.4),
+            Read("Gpu", "AMD Radeon(TM) Graphics", "D3D Dedicated Memory Total", SensorKind.Data, 512),
+            Read("Gpu", "AMD Radeon(TM) Graphics", "D3D 3D", SensorKind.Load, 2),
+            Read("Gpu", "RTX 5060", "GPU Memory Total", SensorKind.Data, 8151), Read("Gpu", "RTX 5060", "D3D 3D", SensorKind.Load, 65),
+        ]);
+        Assert.Equal((47.4, 65, 8151), (figures.CpuPower, figures.GpuLoad, figures.VideoMemoryTotal));
+    }
+
+    [Fact]
+    public void Extra_sensors_never_replace_the_power_windows_reports()
+    {
+        SensorReading windows = Read("Cpu", "C", "Package", SensorKind.Power, 47), none = windows with { Value = 0 }, full = windows with { Value = 50 },
+            core = Read("Cpu", "C", "Core #1", SensorKind.Power, 4), heat = Read("Cpu", "C", "Core (Tctl/Tdie)", SensorKind.Temperature, 61);
+        Assert.Equal([windows, heat], SensorReading.Merge([windows], [none, heat]));
+        Assert.Equal([windows, core], SensorReading.Merge([windows], [full, core]));
+        Assert.Equal([full], SensorReading.Merge([], [full]));
+        Assert.Empty(SensorReading.Merge([], [none, none with { Name = "CPU Package" }]));
+    }
+
+    [Fact]
     public void A_sensor_the_hardware_does_not_really_have_is_left_out()
     {
         Assert.False(SensorReading.IsPlausible(SensorKind.Temperature, 0));

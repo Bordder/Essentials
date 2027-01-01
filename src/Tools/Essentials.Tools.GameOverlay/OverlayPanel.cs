@@ -44,20 +44,20 @@ public sealed class OverlayPanel : FrameworkElement
 
         Size List()
         {
-            var labelWidth = _lines.Select(l => Text(l.Label, labelBrush, 13).Width).DefaultIfEmpty(0).Max();
+            var names = _settings.ShowLabels ? _lines.Select(l => Text(l.Label, labelBrush, 13).Width).DefaultIfEmpty(0).Max() + Gap * Unit : 0;
             double y = Pad * Unit, right = 0;
             foreach (var line in _lines)
             {
                 var big = line.Label == "FPS";
-                var x = Pad * Unit + labelWidth + Gap * Unit;
+                var x = Pad * Unit + names;
                 var height = Text("0", TextColour, big ? 24 : 14).Height;
-                Put(line.Label, labelBrush, 13, Pad * Unit, y, height);
+                if (_settings.ShowLabels) Put(line.Label, labelBrush, 13, Pad * Unit, y, height);
                 for (var i = 0; i < line.Values.Count; i++)
                 {
                     var value = line.Values[i];
-                    var width = Put(value.Text, value.Warn ? WarnColour : TextColour, !big ? 14 : i == 0 ? 24 : 12, x, y, height);
+                    var width = Put(value.Text, value.Warn ? WarnColour : TextColour, big ? 24 : 14, x, y, height);
                     // Room for the longest number, so the overlay does not twitch.
-                    x += Math.Max(width, line.Values.Count > 1 ? Text(Widest(value.Text), TextColour, big && i == 0 ? 24 : 14).Width : 0) + Gap * Unit;
+                    x += Math.Max(width, line.Values.Count > 1 ? Text(Widest(value.Text), TextColour, 14).Width : 0) + Gap * Unit;
                 }
                 right = Math.Max(right, x - Gap * Unit);
                 y += height + LineGap * Unit;
@@ -78,7 +78,7 @@ public sealed class OverlayPanel : FrameworkElement
             var height = Text("0", TextColour, 14).Height;
             foreach (var line in _lines)
             {
-                x += Put(line.Label, labelBrush, 13, x, y, height) + 6 * Unit;
+                if (_settings.ShowLabels) x += Put(line.Label, labelBrush, 13, x, y, height) + 6 * Unit;
                 foreach (var value in line.Values)
                 {
                     var width = Put(value.Text, value.Warn ? WarnColour : TextColour, 14, x, y, height);

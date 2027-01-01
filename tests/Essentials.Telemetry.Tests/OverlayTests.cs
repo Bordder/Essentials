@@ -19,12 +19,20 @@ public class OverlayTests
     }
 
     [Fact]
-    public void Numbers_this_pc_does_not_report_are_left_out() =>
-        Assert.Empty(OverlayContent.Build([OverlayItem.CpuPower, OverlayItem.GpuClock], Live, Figures, null));
+    public void Every_chosen_item_shows_even_without_a_reading()
+    {
+        var lines = OverlayContent.Build(Enum.GetValues<OverlayItem>(), null, new KeyFigures(), null);
+        Assert.Equal(["FPS|–", "1% low|–", "Frame|– ms", "GPU|–%,–°,– W,– MHz", "VRAM|– GB", "CPU|–%,–°,– W,– MHz", "RAM|– GB"],
+            lines.SkipLast(1).Select(l => $"{l.Label}|{string.Join(',', l.Values.Select(v => v.Text))}"));
+        Assert.Equal("Time", lines[^1].Label);
+    }
 
     [Fact]
-    public void Frame_rate_shows_a_dash_while_nothing_is_drawing() =>
-        Assert.Equal("–", Assert.Single(Assert.Single(OverlayContent.Build([OverlayItem.Fps], null, Figures, null)).Values).Text);
+    public void Chosen_items_without_a_reading_are_listed_for_the_page()
+    {
+        Assert.Equal([OverlayItem.GpuClock, OverlayItem.CpuPower], OverlayContent.Missing([OverlayItem.CpuPower, OverlayItem.CpuLoad, OverlayItem.GpuClock, OverlayItem.Fps], Figures));
+        Assert.Empty(OverlayContent.Missing([OverlayItem.CpuLoad], Figures));
+    }
 
     [Fact]
     public void Heat_over_the_limit_is_marked()
@@ -47,28 +55,13 @@ public class OverlayTests
     private static readonly LiveFrames Desktop = new(60, 16.7, 40, [16, 17]);
 
     [Fact]
-    public void A_full_screen_game_shows_its_own_rate_without_a_label() =>
-        Assert.Equal(new FrameSource(Live, null), FrameSource.Pick(Live, "eldenring", fillsScreen: true, Desktop));
-
-    [Fact]
-    public void An_app_in_a_window_is_named_beside_its_rate() =>
-        Assert.Equal(new FrameSource(Live, "chrome"), FrameSource.Pick(Live, "chrome", fillsScreen: false, Desktop));
-
-    [Fact]
-    public void An_app_that_draws_nothing_gives_way_to_the_desktop()
+    public void The_program_in_front_comes_first_and_the_desktop_stands_in_outside_games()
     {
-        Assert.Equal(new FrameSource(Desktop, "desktop"), FrameSource.Pick(null, "notepad", fillsScreen: false, Desktop));
-        Assert.Equal(new FrameSource(null, "desktop"), FrameSource.Pick(null, null, fillsScreen: false, null));
+        Assert.Same(Live, OverlayContent.PickFrames(Live, fillsScreen: false, Desktop));
+        Assert.Same(Desktop, OverlayContent.PickFrames(null, fillsScreen: false, Desktop));
     }
 
     [Fact]
     public void A_loading_game_never_borrows_the_desktops_rate() =>
-        Assert.Equal(new FrameSource(null, null), FrameSource.Pick(null, "eldenring", fillsScreen: true, Desktop));
-
-    [Fact]
-    public void The_label_sits_on_the_frame_rate_line_and_long_names_are_cut()
-    {
-        var line = Assert.Single(OverlayContent.Build([OverlayItem.Fps], Live, Figures, null, source: "a-very-long-program-name"));
-        Assert.Equal(["142", "a-very-long-pro…"], line.Values.Select(v => v.Text));
-    }
+        Assert.Null(OverlayContent.PickFrames(null, fillsScreen: true, Desktop));
 }

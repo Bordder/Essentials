@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using Essentials.Telemetry;
@@ -52,6 +53,8 @@ public partial class GameOverlayView : UserControl
         Slide(SizeSlider, s.Size, v => { s.Size = v; SizeText.Text = $"Size {v:0}%"; });
         Slide(BackSlider, s.Background, v => { s.Background = v; BackText.Text = $"Backdrop {v:0}%"; });
         Slide(WarnSlider, s.WarnAt, v => { s.WarnAt = v; WarnText.Text = $"Red from {v:0} °C"; });
+        Labels.IsChecked = s.ShowLabels;
+        Labels.Click += (_, _) => { s.ShowLabels = Labels.IsChecked == true; Apply(); };
         AtStart.IsChecked = s.OnAtStart;
         AtStart.Click += (_, _) => { s.OnAtStart = AtStart.IsChecked == true; tool.Save(); };
         Allow.IsChecked = s.AllowWithAntiCheat;
@@ -67,12 +70,17 @@ public partial class GameOverlayView : UserControl
         Loaded += (_, _) =>
         {
             tool.Controller.Changed += ShowStatus;
+            TelemetryService.Shared.Changed += ShowMissing;
+            TelemetryService.Shared.Updated += ShowMissing;
             ShowStatus();
             ShowPreview();
+            ShowMissing();
         };
         Unloaded += (_, _) =>
         {
             tool.Controller.Changed -= ShowStatus;
+            TelemetryService.Shared.Changed -= ShowMissing;
+            TelemetryService.Shared.Updated -= ShowMissing;
             tool.Save();
         };
     }
@@ -96,6 +104,7 @@ public partial class GameOverlayView : UserControl
         if (save) _tool.Save(); // sliders move many times a second, so they are saved when the page closes
         _tool.Controller.ApplySettings();
         ShowPreview();
+        ShowMissing();
         ShowStatus();
     }
 
@@ -105,8 +114,20 @@ public partial class GameOverlayView : UserControl
         Preview.Show(s, OverlayContent.Build(s.Items, ExampleFrames, Example, s.WarnAt), ExampleFrames.Recent);
         PreviewBox.HorizontalAlignment = s.Corner is OverlayCorner.TopLeft or OverlayCorner.BottomLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         PreviewBox.VerticalAlignment = s.Corner is OverlayCorner.TopLeft or OverlayCorner.TopRight ? VerticalAlignment.Top : VerticalAlignment.Bottom;
-        ItemsHint.Text = s.Items.Exists(i => i is OverlayItem.CpuTemperature or OverlayItem.CpuPower)
-            ? "Processor temperature and power only appear while the extra sensors are on in Hardware Monitor." : "";
+    }
+
+    /// <summary>Explains every dash on the overlay, and offers the switch for the one that needs it.</summary>
+    private void ShowMissing()
+    {
+        var telemetry = TelemetryService.Shared;
+        var items = _tool.Settings.Items;
+        DriverBox.Visibility = items.Contains(OverlayItem.CpuTemperature) || telemetry.DriverState != FeatureState.Off ? Visibility.Visible : Visibility.Collapsed;
+        (DriverTitle.Text, DriverText.Text, DriverButton.Content) = telemetry.DriverAdvice;
+        DriverSite.Visibility = telemetry.DriverState == FeatureState.On && telemetry.DriverInstalled == false ? Visibility.Visible : Visibility.Collapsed;
+
+        var missing = telemetry.Readings.Count == 0 || !_tool.Controller.IsOn ? [] : OverlayContent.Missing(items, telemetry.Figures)
+            .Where(i => i != OverlayItem.CpuTemperature).Select(i => Choices.First(c => c.Item == i).Text.ToLowerInvariant()).ToArray();
+        ItemsHint.Text = missing.Length == 0 ? "" : $"This PC doesn't report {string.Join(", ", missing)}, so the overlay shows a dash there.";
     }
 
     private void ShowStatus()
@@ -129,6 +150,11 @@ public partial class GameOverlayView : UserControl
     }
 
     private void OnPowerClick(object sender, RoutedEventArgs e) => _tool.Controller.Toggle();
+
+    private async void OnDriverClick(object sender, RoutedEventArgs e) => await TelemetryService.Shared.SwitchDriverAsync();
+
+    private void OnDriverSiteClick(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo("https://pawnio.eu/") { UseShellExecute = true })?.Dispose();
 
     private void OnRetryClick(object sender, RoutedEventArgs e) => _tool.Controller.RetryFrames();
 }

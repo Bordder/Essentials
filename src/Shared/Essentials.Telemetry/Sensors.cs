@@ -12,6 +12,18 @@ public sealed record SensorReading(string Id, string Hardware, HardwarePart Part
     /// <summary>Boards report unconnected probes as 0, -55 or 127 and more degrees. Showing those would only scare people.</summary>
     public static bool IsPlausible(SensorKind kind, double value) =>
         double.IsFinite(value) && (kind != SensorKind.Temperature || value is > 0 and < 127);
+
+    /// <summary>
+    /// Adds the extra sensors to what Windows reports. Without its driver the library calls the processor's power 0 W, and
+    /// with it the chip's total would be listed twice, so Windows' own total wins.
+    /// </summary>
+    public static List<SensorReading> Merge(IReadOnlyList<SensorReading> windows, IEnumerable<SensorReading> extra)
+    {
+        var known = windows.Any(IsCpuPower);
+        return [.. windows, .. extra.Where(r => !IsCpuPower(r) || (r.Value > 0 && !(known && r.Name is ("Package" or "CPU Package"))))];
+
+        static bool IsCpuPower(SensorReading r) => r is { Part: HardwarePart.Cpu, Kind: SensorKind.Power };
+    }
 }
 
 public static class SensorText

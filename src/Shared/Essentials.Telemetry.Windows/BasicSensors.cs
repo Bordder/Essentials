@@ -12,13 +12,16 @@ namespace Essentials.Telemetry.Windows;
 internal sealed class BasicSensors : IDisposable
 {
     private readonly PerformanceCounters _counters = new();
-    private readonly nint _load, _speed, _frequency, _gpuEngines, _gpuMemory, _diskBusy, _diskRead, _diskWrite;
+    private readonly nint _load, _speed, _frequency, _gpuEngines, _gpuMemory, _diskBusy, _diskRead, _diskWrite, _energy;
     private readonly Computer _graphics = new() { IsGpuEnabled = true };
     private readonly string _graphicsName = GraphicsName();
+    private readonly Action<string, Exception?> _log;
+    private readonly HashSet<string> _failed = [];
     private (long Idle, long Total) _times;
 
     public BasicSensors(Action<string, Exception?> log)
     {
+        _log = log;
         _load = _counters.Add(@"\Processor Information(*)\% Processor Utility");
         _speed = _counters.Add(@"\Processor Information(_Total)\% Processor Performance");
         _frequency = _counters.Add(@"\Processor Information(_Total)\Processor Frequency");
@@ -27,6 +30,7 @@ internal sealed class BasicSensors : IDisposable
         _diskBusy = _counters.Add(@"\PhysicalDisk(*)\% Disk Time");
         _diskRead = _counters.Add(@"\PhysicalDisk(*)\Disk Read Bytes/sec");
         _diskWrite = _counters.Add(@"\PhysicalDisk(*)\Disk Write Bytes/sec");
+        _energy = _counters.Add(@"\Energy Meter(*)\Power");
         _counters.Collect();
         try { _graphics.Open(); }
         catch (Exception error) { log("Could not read the graphics card directly", error); }
@@ -70,6 +74,9 @@ internal sealed class BasicSensors : IDisposable
         // Base speed times the performance figure is the real clock, boost included. Task Manager does the same.
         if (_counters.Read(_speed) is [var speed, ..] && _counters.Read(_frequency) is [var frequency, ..] && frequency.Value > 0)
             Add(into, ProcessorName, HardwarePart.Cpu, "Average clock", SensorKind.Clock, frequency.Value * speed.Value / 100);
+        // The processor's own meter, in milliwatts, one per chip. Older PCs and Windows versions have none, and "_Total" stays at 0.
+        var milliwatts = _counters.Read(_energy).Where(e => e.Instance.EndsWith("_PKG", StringComparison.OrdinalIgnoreCase)).Sum(e => e.Value);
+        if (milliwatts > 0) Add(into, ProcessorName, HardwarePart.Cpu, "Package", SensorKind.Power, milliwatts / 1000);
         for (var i = 0; i < threads.Count; i++) Add(into, ProcessorName, HardwarePart.Cpu, $"Thread {i + 1}", SensorKind.Load, threads[i]);
     }
 
@@ -78,8 +85,16 @@ internal sealed class BasicSensors : IDisposable
         var direct = new List<SensorReading>();
         foreach (var card in _graphics.Hardware)
         {
-            HardwareReader.Update(card);
-            HardwareReader.Read(card, HardwarePart.Gpu, direct);
+            // One card that fails must not take the other card, the processor and the memory with it.
+            try
+            {
+                HardwareReader.Update(card);
+                HardwareReader.Read(card, HardwarePart.Gpu, direct);
+            }
+            catch (Exception error)
+            {
+                if (_failed.Add(card.Name)) _log($"Could not read {card.Name}", error);
+            }
         }
         into.AddRange(direct);
         if (direct.Any(r => r.Kind == SensorKind.Load)) return;

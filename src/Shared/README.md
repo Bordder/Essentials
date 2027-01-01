@@ -9,9 +9,9 @@ Used by Game Overlay, Hardware Monitor and Benchmark.
 
 ## How it works
 
-Load, clocks, memory and most graphics card sensors come from Windows counters and the card maker's library, as a normal user.
+Load, clocks, memory, processor power (Windows' Energy Meter counter) and most graphics card sensors come from Windows counters and the card maker's library, as a normal user.
 Frame times need the helper. It listens to Windows' own present events (DXGI, Direct3D 9, and the graphics kernel for
-Vulkan and OpenGL). Processor temperature, fans, voltages and power need the helper and the PawnIO driver.
+Vulkan and OpenGL). Processor temperature, fans and voltages need the helper and the PawnIO driver.
 
 The helper is started on a click or shortcut, stays until the app exits so Windows asks once, and accepts two on/off switches over a
 pipe limited to the current user. Both sides check the other's process id.

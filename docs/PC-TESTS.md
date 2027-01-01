@@ -36,6 +36,8 @@ every anti-cheat reacts.
 - **Clips:** record a single window and a borderless single-player game. Try computer sound, one app's sound and the
   microphone. Does the page say it uses the graphics card, and how much FPS do recording and clipping cost? A game in
   exclusive full screen or an HDR screen may look wrong or black.
+- **Game Overlay:** tick everything. Each item should show a number. A dash means no reading, and the page says why. Processor
+  temperature needs the PawnIO driver.
 - **Game Overlay:** it closes itself while it sees a known anti-cheat running. That is on purpose.
 - **Image Resizer and Archives:** switch on the right-click entry in each one. On Windows 11 it is under Show more
   options. Try it on one file, on several, and with Essentials closed. Check that a replaced picture is in the Recycle Bin.

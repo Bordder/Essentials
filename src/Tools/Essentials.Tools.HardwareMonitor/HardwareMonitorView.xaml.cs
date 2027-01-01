@@ -129,29 +129,11 @@ public partial class HardwareMonitorView : UserControl
 
     private void ShowDriver()
     {
-        var installed = _telemetry.DriverInstalled;
-        (DriverTitle.Text, DriverText.Text, DriverButton.Content) = _telemetry.DriverState switch
-        {
-            FeatureState.On when installed == false => ("The PawnIO driver isn't installed",
-                "Only drive sensors were added. For processor temperature, fans, voltages and power, install PawnIO from its own site, then turn this off and on. It stays on the PC until you uninstall it in Windows Settings, and an anti-cheat can object to it even while this is off.",
-                "Turn off"),
-            FeatureState.On => ("Extra sensors are on",
-                "Turn them off before you play online. To remove the driver itself, uninstall PawnIO in Windows Settings.",
-                "Turn off"),
-            FeatureState.Starting => ("Starting the extra sensors", "Windows asks for permission first.", "Cancel"),
-            FeatureState.Failed => ("Extra sensors are off", _telemetry.DriverProblem ?? "", "Try again"),
-            _ => ("Processor temperature, fans, voltages and power are off",
-                "They need administrator rights and a hardware driver called PawnIO. Some anti-cheats object to such drivers, and FACEIT has blocked this one. Use it to find a problem, not while you play online.",
-                "Turn on"),
-        };
-        DriverSite.Visibility = _telemetry.DriverState == FeatureState.On && installed == false ? Visibility.Visible : Visibility.Collapsed;
+        (DriverTitle.Text, DriverText.Text, DriverButton.Content) = _telemetry.DriverAdvice;
+        DriverSite.Visibility = _telemetry.DriverState == FeatureState.On && _telemetry.DriverInstalled == false ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private async void OnDriverClick(object sender, RoutedEventArgs e)
-    {
-        if (_telemetry.DriverState is FeatureState.On or FeatureState.Starting) _telemetry.TurnOffDriver();
-        else await _telemetry.TurnOnDriverAsync();
-    }
+    private async void OnDriverClick(object sender, RoutedEventArgs e) => await _telemetry.SwitchDriverAsync();
 
     private void OnDriverSiteClick(object sender, RoutedEventArgs e) => Open("https://pawnio.eu/");
 

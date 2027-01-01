@@ -18,12 +18,14 @@ public sealed record KeyFigures
     public double? MemoryUsed { get; init; }
     public double? MemoryTotal { get; init; }
 
+    private static readonly string[] TotalMemory = ["GPU Memory Total", "Memory Total", "D3D Dedicated Memory Total"];
+
     public static KeyFigures From(IReadOnlyList<SensorReading> readings)
     {
         // A processor's built-in graphics must not hide the real card.
         var gpu = readings.Where(r => r.Part == HardwarePart.Gpu)
             .GroupBy(r => r.Hardware)
-            .OrderByDescending(g => Find(g, SensorKind.Data, "GPU Memory Total", "Memory Total") ?? 0)
+            .OrderByDescending(g => Find(g, SensorKind.Data, TotalMemory) ?? 0)
             .FirstOrDefault()?.ToArray() ?? [];
         var cpu = readings.Where(r => r.Part == HardwarePart.Cpu).ToArray();
         var memory = readings.Where(r => r.Part == HardwarePart.Memory).ToArray();
@@ -36,13 +38,13 @@ public sealed record KeyFigures
                 ?? cpu.Where(r => r.Kind == SensorKind.Temperature && !r.Name.Contains("Distance")).Max(r => (double?)r.Value),
             CpuPower = Find(cpu, SensorKind.Power, "CPU Package", "Package"),
             CpuClock = Find(cpu, SensorKind.Clock, "Average clock"),
-            GpuLoad = Find(gpu, SensorKind.Load, "GPU Core", "3D"),
+            GpuLoad = Find(gpu, SensorKind.Load, "GPU Core", "3D", "D3D 3D"),
             GpuTemperature = Find(gpu, SensorKind.Temperature, "GPU Core") ?? First(gpu, SensorKind.Temperature),
             GpuPower = Find(gpu, SensorKind.Power, "GPU Package", "GPU Power", "GPU Core") ?? First(gpu, SensorKind.Power),
             GpuClock = Find(gpu, SensorKind.Clock, "GPU Core"),
             GpuFan = First(gpu, SensorKind.Fan),
             VideoMemoryUsed = Find(gpu, SensorKind.Data, "GPU Memory Used", "Memory Used", "D3D Dedicated Memory Used"),
-            VideoMemoryTotal = Find(gpu, SensorKind.Data, "GPU Memory Total", "Memory Total"),
+            VideoMemoryTotal = Find(gpu, SensorKind.Data, TotalMemory),
             MemoryUsed = Find(memory, SensorKind.Data, "Used"),
             MemoryTotal = Find(memory, SensorKind.Data, "Installed for use"),
         };

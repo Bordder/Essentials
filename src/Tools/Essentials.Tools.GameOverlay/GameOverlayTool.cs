@@ -23,6 +23,8 @@ public sealed class OverlaySettings
     public bool OnAtStart { get; set; }
     public OverlayCorner Corner { get; set; } = OverlayCorner.TopLeft;
     public OverlayShape Shape { get; set; } = OverlayShape.List;
+    /// <summary>The short names, such as FPS and GPU, in front of the numbers.</summary>
+    public bool ShowLabels { get; set; } = true;
     public double Size { get; set; } = 100;
     public double Background { get; set; } = 65;
     public int UpdatesPerSecond { get; set; } = 2;
