@@ -1,18 +1,18 @@
 # Builds the version in Directory.Build.props and publishes it as a release with all its files.
 # It only runs when someone presses "Run workflow" on the Actions page. Nothing is published by pushing code.
-name: Publish release
+name: Test the release build
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [test-release-build]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency: release
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -38,7 +38,3 @@ jobs:
       - name: Build the files
         run: scripts/release.sh build "$RUNNER_TEMP/release"
 
-      - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: scripts/release.sh publish "$RUNNER_TEMP/release"
