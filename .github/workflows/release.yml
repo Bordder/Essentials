@@ -1,0 +1,44 @@
+# Builds the version in Directory.Build.props and publishes it as a release with all its files.
+# It only runs when someone presses "Run workflow" on the Actions page. Nothing is published by pushing code.
+name: Publish release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the version and its notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/release.sh check
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install the setup file maker
+        run: sudo apt-get update -q && sudo apt-get install -yq nsis zip
+
+      - name: Test
+        run: dotnet test tests/Essentials.Core.Tests --nologo
+
+      - name: Build the files
+        run: scripts/release.sh build "$RUNNER_TEMP/release"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/release.sh publish "$RUNNER_TEMP/release"

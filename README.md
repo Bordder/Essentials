@@ -30,6 +30,10 @@ scripts/package.sh /tmp/release
 `package.sh` makes the setup file and the zip on Linux, and also needs `nsis` and `zip`. The app finds a new version by the
 name of the attached setup file, so attach it to the release without renaming it.
 
+To publish a version, raise it in `Directory.Build.props`, write `docs/release-notes/<version>.md` and push both. Then open
+[Publish release](https://github.com/alfbaggers/Essentials/actions/workflows/release.yml) and press **Run workflow**. GitHub
+builds the app and publishes the release with every file attached. Pushing code never publishes anything.
+
 - `src/Essentials.Core` has no UI: the tool contract, the catalogue, menu behaviour, settings and shortcuts.
 - `src/Essentials.App` is the WPF app.
 - `installer` is the setup file. The app does the closing and cleaning up itself, in `src/Essentials.App/Maintenance.cs`.
