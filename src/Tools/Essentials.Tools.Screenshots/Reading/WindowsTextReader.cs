@@ -8,6 +8,8 @@ namespace Essentials.Tools.Screenshots;
 /// <summary>Reads text with the reader that is part of Windows. It works offline, and the picture stays on the PC.</summary>
 public static class WindowsTextReader
 {
+    private const int SmallArea = 500_000;
+
     /// <summary>The languages Windows can read on this PC, as a code such as "en-GB" and a name.</summary>
     public static IReadOnlyList<(string Code, string Name)> Languages() =>
         [.. OcrEngine.AvailableRecognizerLanguages.Select(l => (l.LanguageTag, l.DisplayName))];
@@ -16,7 +18,17 @@ public static class WindowsTextReader
     public static async Task<IReadOnlyList<TextLine>?> ReadAsync(byte[] pixels, int width, int height, string language)
     {
         if (Engine(language) is not { } engine) return null;
-        var ready = TextPicture.Prepare(pixels, width, height, (int)OcrEngine.MaxImageDimension);
+        foreach (var size in TextPicture.Sizes)
+        {
+            var lines = await ReadAsync(engine, TextPicture.Prepare(pixels, width, height, (int)OcrEngine.MaxImageDimension, size));
+            // Only a small area, such as a single word, is worth another look.
+            if (lines.Count > 0 || width * (long)height > SmallArea) return lines;
+        }
+        return [];
+    }
+
+    private static async Task<IReadOnlyList<TextLine>> ReadAsync(OcrEngine engine, (byte[] Pixels, int Width, int Height) ready)
+    {
         using var picture = SoftwareBitmap.CreateCopyFromBuffer(
             ready.Pixels.AsBuffer(), BitmapPixelFormat.Bgra8, ready.Width, ready.Height, BitmapAlphaMode.Premultiplied);
         var result = await engine.RecognizeAsync(picture);
