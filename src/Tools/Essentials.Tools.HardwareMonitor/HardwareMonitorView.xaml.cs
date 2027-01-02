@@ -156,7 +156,15 @@ public partial class HardwareMonitorView : UserControl
     private void OnSessionClick(object sender, RoutedEventArgs e)
     {
         if (_tool.Current?.IsRunning == true) _tool.EndSession();
-        else _tool.BeginSession();
+        else
+        {
+            try { _tool.BeginSession(); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                SessionText.Text = $"Could not make the folder for the log: {error.Message}";
+                return;
+            }
+        }
         ShowSession();
     }
 

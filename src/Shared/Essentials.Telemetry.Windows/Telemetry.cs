@@ -114,9 +114,10 @@ public sealed class TelemetryService
     /// <summary>Starts the readings that need a hardware driver. Only call this for a click.</summary>
     public async Task TurnOnDriverAsync()
     {
-        if (_driverWanted) return;
+        if (_driverWanted || DriverState == FeatureState.Starting) return;
         SetDriver(FeatureState.Starting);
         var blocker = await Task.Run(() => AntiCheat.Find(ProcessNames(), forDriver: true));
+        if (DriverState != FeatureState.Starting) return; // cancelled in the meantime
         if (blocker is not null) { SetDriver(FeatureState.Failed, Refusal(blocker)); return; }
         _driverWanted = true;
         UpdatePolling();

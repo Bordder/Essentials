@@ -183,12 +183,26 @@ public class SettingsTests : IDisposable
 
 public class HotkeyTests
 {
+    /// <summary>The shortcut boxes save a pressed key as text. The number pad used to come back as letters.</summary>
+    [Fact]
+    public void A_pressed_key_never_turns_into_another_one()
+    {
+        for (var key = 1; key < 256; key++)
+        {
+            var pressed = new Hotkey(HotkeyModifiers.Ctrl, key);
+            if (Hotkey.TryParse(pressed.ToString(), out var saved)) Assert.Equal(pressed, saved);
+        }
+        Assert.True(Hotkey.TryParse(new Hotkey(HotkeyModifiers.Ctrl, 0x61).ToString(), out _));
+    }
+
     [Theory]
     [InlineData("ctrl + shift+s", "Ctrl+Shift+S")]
     [InlineData("Win+Alt+F12", "Alt+Win+F12")]
     [InlineData("PrintScreen", "PrintScreen")]
     [InlineData("F1", "F1")]
     [InlineData("Alt+Space", "Alt+Space")]
+    [InlineData("Ctrl+num1", "Ctrl+Num1")]
+    [InlineData("Ctrl+NumPlus", "Ctrl+NumPlus")]
     public void Parses_and_prints(string text, string expected)
     {
         Assert.True(Hotkey.TryParse(text, out var hotkey));

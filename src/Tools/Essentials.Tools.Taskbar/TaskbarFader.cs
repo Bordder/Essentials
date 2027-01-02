@@ -14,7 +14,8 @@ public sealed class TaskbarFader : IDisposable
     private const int ExtendedStyle = -20;
     private const nint Layered = 0x80000;
 
-    private readonly HashSet<nint> _madeLayered = [];
+    /// <summary>The bars that are faded now, and whether this is what made them layered. After a crash they already are.</summary>
+    private readonly Dictionary<nint, bool> _faded = [];
     private readonly HwndSource _listener;
     private readonly DispatcherTimer _again;
     private readonly uint _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
@@ -50,7 +51,7 @@ public sealed class TaskbarFader : IDisposable
     {
         if ((uint)message == _taskbarCreated)
         {
-            _madeLayered.Clear();
+            _faded.Clear();
             ApplyToBars();
             _again.Start();
         }
@@ -66,17 +67,15 @@ public sealed class TaskbarFader : IDisposable
             var style = GetWindowLongPtr(bar, ExtendedStyle);
             if (_percent < 100)
             {
-                if ((style & Layered) == 0)
-                {
-                    SetWindowLongPtr(bar, ExtendedStyle, style | Layered);
-                    _madeLayered.Add(bar);
-                }
+                var makeLayered = (style & Layered) == 0;
+                if (makeLayered) SetWindowLongPtr(bar, ExtendedStyle, style | Layered);
+                if (makeLayered || !_faded.ContainsKey(bar)) _faded[bar] = makeLayered;
                 SetLayeredWindowAttributes(bar, 0, (byte)(_percent * 255 / 100), 2); // LWA_ALPHA
             }
-            else if (_madeLayered.Remove(bar))
+            else if (_faded.Remove(bar, out var madeLayered))
             {
                 SetLayeredWindowAttributes(bar, 0, 255, 2);
-                SetWindowLongPtr(bar, ExtendedStyle, style & ~Layered);
+                if (madeLayered) SetWindowLongPtr(bar, ExtendedStyle, style & ~Layered);
             }
         }
     }

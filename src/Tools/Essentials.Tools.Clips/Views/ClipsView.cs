@@ -36,7 +36,11 @@ public sealed class ClipsView : Grid
         try
         {
             // Files on a sleeping disk or a network drive take a while to answer.
-            var player = await Task.Run(() => new Player(path, new SoundOutput(message => _controller.Log(message)), message => _controller.Log(message)));
+            var player = await Task.Run(() =>
+            {
+                Ffmpeg.Load(); // Before the sound output, which would otherwise be left running when this fails.
+                return new Player(path, new SoundOutput(message => _controller.Log(message)), message => _controller.Log(message));
+            });
             if (!IsLoaded) { player.Dispose(); return; }
             _player = new PlayerView(_controller, player);
         }

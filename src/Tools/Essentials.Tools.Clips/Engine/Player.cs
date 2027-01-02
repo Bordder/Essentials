@@ -91,7 +91,7 @@ public sealed unsafe class Player : IDisposable
         if (Subtitles.FindBeside(path) is { } beside)
         {
             try { _cues.AddRange(Subtitles.ParseSrt(File.ReadAllText(beside))); _cuesFromFile = _cues.Count > 0; }
-            catch (IOException) { }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
         }
         _output.Paused = true;
         _thread = new Thread(Run) { Name = "Clips player", IsBackground = true };

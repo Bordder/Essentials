@@ -25,6 +25,8 @@ public sealed record RecorderOptions
     /// <summary>How much to keep for <see cref="Recorder.SaveReplay"/>. Zero keeps nothing.</summary>
     public double ReplaySeconds { get; init; }
     public required string ReplayFolder { get; init; }
+    /// <summary>How many bytes of that may stay in memory. The rest goes to files in the folder.</summary>
+    public long ReplayMemory { get; init; } = PacketStore.UsualMemory;
     public Action<string> Log { get; init; } = _ => { };
 }
 
@@ -123,7 +125,7 @@ public sealed unsafe partial class Recorder : IDisposable
 
             _tracks.Add(new TrackFormat(encoder.Codec, "Video"));
             OpenAudio();
-            if (HasReplay) _store = new PacketStore(_options.ReplayFolder, _tracks, _options.ReplaySeconds);
+            if (HasReplay) _store = new PacketStore(_options.ReplayFolder, _tracks, _options.ReplaySeconds, _options.ReplayMemory);
             _outputThread.Start();
             _audioThread.Start();
 

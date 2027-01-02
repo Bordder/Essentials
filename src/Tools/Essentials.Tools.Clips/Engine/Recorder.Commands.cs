@@ -39,7 +39,7 @@ public sealed partial class Recorder
         try { save(); }
         catch
         {
-            try { File.Delete(path); } catch (IOException) { }
+            try { File.Delete(path); } catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
             throw;
         }
     }

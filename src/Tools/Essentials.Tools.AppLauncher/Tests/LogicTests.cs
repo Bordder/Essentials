@@ -238,6 +238,15 @@ public class SearcherTests
         Searcher.Search(query, _items, _usage, _settings, Now, CultureInfo.GetCultureInfo("en-US"), s => s);
 
     [Fact]
+    public void Sums_work_when_Windows_has_no_digit_grouping_symbol()
+    {
+        var culture = (CultureInfo)CultureInfo.GetCultureInfo("en-US").Clone();
+        culture.NumberFormat.NumberGroupSeparator = "";
+        var answer = Searcher.Search("1000*2", _items, _usage, _settings, Now, culture, s => s)[0];
+        Assert.Equal("2000", answer.Item.Name);
+    }
+
+    [Fact]
     public void Learns_which_app_you_mean()
     {
         Assert.Equal("Character Map", Search("ch")[0].Item.Name);

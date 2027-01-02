@@ -4,6 +4,10 @@ namespace Essentials.Clips.Tests;
 
 public class UnitTests
 {
+    [Fact]
+    public void Trying_again_waits_longer_each_time_but_never_gives_up() =>
+        Assert.Equal([2, 4, 8, 16, 32, 60, 60], new[] { 1, 2, 3, 4, 5, 6, 5000 }.Select(attempt => ClipMath.RetryWait(attempt).TotalSeconds));
+
     [Theory]
     [InlineData(2560, 1440, 0, 2560, 1440)]
     [InlineData(2560, 1440, 1080, 1920, 1080)]

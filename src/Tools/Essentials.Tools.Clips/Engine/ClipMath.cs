@@ -56,6 +56,9 @@ public static class ClipMath
         return Math.Min(height, 240);
     }
 
+    /// <summary>How long to wait before starting clipping again: 2, 4, 8 seconds and so on, up to a minute.</summary>
+    public static TimeSpan RetryWait(int attempt) => TimeSpan.FromSeconds(Math.Min(60, Math.Pow(2, Math.Max(1, attempt))));
+
     /// <summary>A round length in words, such as "15 sec" or "2 min".</summary>
     public static string Length(int seconds) => seconds % 60 == 0 && seconds > 0 ? $"{seconds / 60} min" : $"{seconds} sec";
 

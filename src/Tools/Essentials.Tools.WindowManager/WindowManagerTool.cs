@@ -269,12 +269,16 @@ public sealed class WindowManagerTool : ITool
             MoveOutcome.Administrator => $"Windows blocked this, because {name} runs as administrator and Essentials does not.",
             MoveOutcome.NotResponding => $"{name} is not responding, so it was left alone.",
             MoveOutcome.Gone => "That window has closed.",
+            _ when FillsScreen(window) => $"{name} is in full screen, which can't be moved. Switch it to windowed mode first.",
             _ => $"{name} did not allow this.",
         };
         Report(window, message, result.Outcome != MoveOutcome.Done, aloud && !result.Moved);
         // Window titles can be private, so the log only gets the program's name.
         if (!result.Moved) _context.Log($"{AppInfo.Of(window).Id}: {result.Outcome}");
     }
+
+    private static bool FillsScreen(nint window) =>
+        Desktop.Metrics(window) is { } now && Desktop.ScreenOf(window) is { } screen && now.Visible == screen.Area;
 
     private void Report(nint window, string message, bool problem, bool aloud)
     {

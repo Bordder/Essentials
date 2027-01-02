@@ -36,6 +36,7 @@ public partial class HomeView : UserControl
         _timer.Tick += (_, _) => ShowLive();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        IsVisibleChanged += (_, _) => WatchLevels();
         SizeChanged += (_, e) => QualityGrid.Columns = e.NewSize.Width < 600 ? 2 : 4;
     }
 
@@ -48,7 +49,7 @@ public partial class HomeView : UserControl
         FillTargets();
         ShowState();
         RefreshLibrary();
-        _timer.Start();
+        WatchLevels();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -58,6 +59,9 @@ public partial class HomeView : UserControl
         _timer.Stop();
         _pictures.Cancel();
     }
+
+    /// <summary>The meters move 15 times a second, which is wasted work behind the player or with the window closed.</summary>
+    private void WatchLevels() => _timer.IsEnabled = IsLoaded && IsVisible;
 
     // ---- Filling the controls ----
 
@@ -131,7 +135,7 @@ public partial class HomeView : UserControl
         RecordButton.IsEnabled = !busy;
         ReplayButton.Content = $"Clip the last {ClipMath.Length(Settings.ReplaySeconds)}";
         ReplayButton.IsEnabled = replay && !busy;
-        ReplaySwitch.IsChecked = replay;
+        ReplaySwitch.IsChecked = replay || _controller.IsReplayWaiting;
         ReplaySwitch.IsEnabled = !busy && !recording;
         // These are fixed once a clip has begun.
         Targets.IsEnabled = SoundGrid.IsEnabled = QualityGrid.IsEnabled = Separate.IsEnabled = Pointer.IsEnabled = VolumeGrid.IsEnabled = !recording && !busy;
@@ -161,6 +165,7 @@ public partial class HomeView : UserControl
             { IsBusy: true } => "One moment…",
             { IsRecording: true } => $"Recording {ClipMath.Clock(_controller.RecordingFor.TotalSeconds)}.{by}{sound}",
             { IsReplayOn: true } => $"Clipping is on.{Shortcut(Settings.ReplayKey, _controller.ReplayKeyProblem, $" saves the last {ClipMath.Length(Settings.ReplaySeconds)}.")}{by}{sound}",
+            { IsReplayWaiting: true } => "Clipping isn't running right now. It keeps trying by itself.",
             _ => $"Ready.{Shortcut(Settings.RecordKey, _controller.RecordKeyProblem, " starts and stops from inside a game.")}{sound}",
         };
         static string Shortcut(string key, string? problem, string does) => problem is null && key.Length > 0 ? $" {key}{does}" : "";
@@ -175,7 +180,8 @@ public partial class HomeView : UserControl
         if (target is null) return;
         var (width, height) = ClipMath.Scale(target.Width, target.Height, Settings.MaxHeight);
         var perMinute = ClipMath.BitRate(width, height, Settings.Fps, Settings.Quality, Settings.Codec) / 8 * 60;
-        var hint = $"{width} × {height}. About {ClipMath.Bytes(perMinute)} a minute. Clipping keeps up to {ClipMath.Bytes(perMinute * Settings.ReplaySeconds / 60)} in a temporary file.";
+        var kept = perMinute * Settings.ReplaySeconds / 60;
+        var hint = $"{width} × {height}. About {ClipMath.Bytes(perMinute)} a minute. Clipping keeps about {ClipMath.Bytes(kept)} {(kept < PacketStore.UsualMemory ? "in memory" : "in memory and temporary files")}.";
         if (Settings.Codec != VideoCodec.H264) hint += Settings.Codec == VideoCodec.Av1
             ? " AV1 needs a recent graphics card, and older phones can't play it."
             : " Some browsers and chat apps can't play HEVC.";

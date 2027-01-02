@@ -22,6 +22,7 @@ public sealed class ClipsController : IDisposable
     private IDisposable? _recordingWork;
     private bool _busy;
     private int _retries;
+    private bool _retrying, _closed;
 
     public ClipsSettings Settings { get; }
     public CaptureTarget? Target { get; private set; }
@@ -39,6 +40,8 @@ public sealed class ClipsController : IDisposable
     }
     public bool IsRecording => RecordingPath is not null;
     public bool IsReplayOn => _recorder is { HasReplay: true };
+    /// <summary>Clipping is switched on but couldn't start or stopped by itself, and is tried again every so often.</summary>
+    public bool IsReplayWaiting => Settings.Replay && !IsReplayOn;
     public bool IsBusy => _busy;
     public TimeSpan RecordingFor => IsRecording ? DateTime.UtcNow - _recordingSince : TimeSpan.Zero;
     public string EncoderLabel => _recorder?.EncoderLabel ?? "";
@@ -133,9 +136,10 @@ public sealed class ClipsController : IDisposable
 
     private async Task Restart()
     {
-        if (_busy || IsRecording || !IsReplayOn) { Changed?.Invoke(); return; }
-        await CloseRecorder();
-        await SetReplay(true);
+        // A setting can change while the recorder is starting. Waiting means the last change always counts.
+        while (_busy) await Task.Delay(50);
+        if (IsRecording || !(IsReplayOn || IsReplayWaiting)) { Changed?.Invoke(); return; }
+        await SetReplay(true, restart: true);
     }
 
     // ---- Recording ----
@@ -197,7 +201,7 @@ public sealed class ClipsController : IDisposable
     }
 
     /// <summary>Runs one action at a time, so a double press can't start two recorders.</summary>
-    private async Task Exclusive(Func<Task> action)
+    private async Task Exclusive(Func<Task> action, bool quiet = false)
     {
         if (_busy) return;
         _busy = true;
@@ -206,9 +210,13 @@ public sealed class ClipsController : IDisposable
         try { await action(); }
         catch (Exception error)
         {
-            Problem = error is MediaException ? error.Message : $"Something went wrong: {error.Message}";
+            var problem = error is MediaException ? error.Message : $"Something went wrong: {error.Message}";
+            var isNews = problem != Problem;
+            Problem = problem;
+            // Trying again must not repeat itself on top of a game.
+            if (quiet && !isNews) return;
             Log("Clips", error);
-            ShowNotice(Problem, true);
+            if (!quiet) ShowNotice(problem, true);
         }
         finally
         {
@@ -248,23 +256,56 @@ public sealed class ClipsController : IDisposable
         ClipSaved?.Invoke(path);
     }
 
-    public Task SetReplay(bool on) => Exclusive(async () =>
+    public async Task SetReplay(bool on, bool restart = false)
+    {
+        await TurnReplay(on, restart);
+        if (IsReplayWaiting) _ = KeepTrying();
+    }
+
+    private Task TurnReplay(bool on, bool restart = false, bool quiet = false) => Exclusive(async () =>
     {
         if (IsRecording) return;
         // It comes back by itself at the next start only for a screen, because a window will be gone by then.
         var remember = on && Target is not { IsScreen: false };
         if (remember != Settings.Replay) { Settings.Replay = remember; Save(); }
-        if (on == IsReplayOn) return;
+        if (on == IsReplayOn && !restart) return;
         if (!on) { await CloseRecorder(); return; }
-        Problem = null;
+        if (!quiet) Problem = null;
         await CloseRecorder();
         await OpenRecorder(replay: true);
-        _retries = 0;
-    });
+        Problem = null;
+    }, quiet);
+
+    /// <summary>
+    /// A screen that is switched off or asleep can't be captured, and a graphics driver takes a while to restart.
+    /// Clipping comes back by itself however long that lasts, with longer waits when it keeps failing.
+    /// </summary>
+    private async Task KeepTrying()
+    {
+        if (_retrying) return;
+        _retrying = true;
+        try
+        {
+            while (IsReplayWaiting && !_closed)
+            {
+                Changed?.Invoke();
+                await Task.Delay(ClipMath.RetryWait(++_retries));
+                if (_busy || _closed || IsRecording || !IsReplayWaiting) continue;
+                await TurnReplay(true, quiet: true);
+                if (IsReplayOn) ShowNotice("Clipping is on again");
+            }
+        }
+        finally { _retrying = false; }
+        // Something that fails again right after starting keeps its longer waits.
+        var recorder = _recorder;
+        await Task.Delay(TimeSpan.FromMinutes(1));
+        if (recorder is not null && recorder == _recorder) _retries = 0;
+    }
 
     public Task SaveReplay() => Exclusive(async () =>
     {
-        if (!IsReplayOn) throw new MediaException("Clipping is off, so there is nothing to save yet. Turn on \"Clip the last few seconds\" in Clips first.");
+        if (!IsReplayOn) throw new MediaException(IsReplayWaiting ? "Clipping isn't running right now. It keeps trying by itself. Clips shows the reason."
+            : "Clipping is off, so there is nothing to save yet. Turn on \"Clip the last few seconds\" in Clips first.");
         Problem = null;
         Directory.CreateDirectory(Settings.Folder);
         CheckSpace();
@@ -296,7 +337,6 @@ public sealed class ClipsController : IDisposable
         if (recorder != _recorder) return;
         while (_busy) await Task.Delay(50);
         if (recorder != _recorder) return;
-        var again = Settings.Replay;
         await Exclusive(async () =>
         {
             var path = RecordingPath;
@@ -317,19 +357,7 @@ public sealed class ClipsController : IDisposable
             if (error is not null) throw error;
             if (Target is { IsScreen: false } window && path is null) throw new MediaException($"Clipping stopped because \"{window.Name}\" was closed.");
         });
-        // Instant replay should survive a driver reset, but not loop on something that keeps failing.
-        if (!again || _retries++ >= 3) return;
-        await Task.Delay(TimeSpan.FromSeconds(2 * _retries));
-        var tries = _retries;
-        if (_recorder is null && Settings.Replay && !IsRecording) await SetReplay(true);
-        if (IsReplayOn) _ = ForgetRetries(tries);
-    }
-
-    private async Task ForgetRetries(int tries)
-    {
-        _retries = tries;
-        await Task.Delay(TimeSpan.FromMinutes(1));
-        if (IsReplayOn) _retries = 0;
+        if (IsReplayWaiting) _ = KeepTrying();
     }
 
     private void ShowNotice(string text, bool isProblem = false)
@@ -339,6 +367,7 @@ public sealed class ClipsController : IDisposable
 
     public void Dispose()
     {
+        _closed = true;
         _recordKey?.Dispose();
         _replayKey?.Dispose();
         _notice.Close();

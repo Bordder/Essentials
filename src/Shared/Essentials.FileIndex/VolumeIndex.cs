@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -115,14 +116,19 @@ public sealed class VolumeIndex
 
     public string PathOf(int entry)
     {
+        // Longer than the longest path that Windows allows. Borrowed, because a search asks for hundreds of paths.
+        var buffer = ArrayPool<char>.Shared.Rent(33_000);
         Lock.EnterReadLock();
         try
         {
-            var buffer = new char[33_000]; // longer than the longest path that Windows allows
             var length = WritePath(entry, buffer);
             return length < 0 ? Name(entry).ToString() : new string(buffer, 0, length);
         }
-        finally { Lock.ExitReadLock(); }
+        finally
+        {
+            Lock.ExitReadLock();
+            ArrayPool<char>.Shared.Return(buffer);
+        }
     }
 
     public long SizeOf(int entry)

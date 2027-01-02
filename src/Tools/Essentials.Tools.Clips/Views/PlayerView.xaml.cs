@@ -75,14 +75,21 @@ public partial class PlayerView : UserControl, IDisposable
             Volume.Width = _narrow ? 56 : 84;
         };
         Loaded += OnLoaded;
+        // Closing the window only hides it when Essentials stays by the clock, and Settings covers this page.
+        IsVisibleChanged += (_, _) => { if (!IsVisible) _player.Pause(); WatchFrames(); };
+    }
+
+    private void WatchFrames()
+    {
+        CompositionTarget.Rendering -= OnFrame;
+        if (IsVisible && !_disposed) CompositionTarget.Rendering += OnFrame;
     }
 
     private bool _narrow;
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        CompositionTarget.Rendering -= OnFrame;
-        CompositionTarget.Rendering += OnFrame;
+        WatchFrames();
         Root.Focus();
         ReportSize();
         _player.Play();

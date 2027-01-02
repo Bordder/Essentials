@@ -164,6 +164,40 @@ public unsafe class MediaTests(ClipFixture clips) : IClassFixture<ClipFixture>
         Assert.Empty(Directory.GetFiles(Path.Combine(clips.Folder, "buffer")));
     }
 
+    /// <summary>Clipping runs all day. Writing it to the disk would be hundreds of gigabytes a day.</summary>
+    [Theory]
+    [InlineData(64, 0, 0)]  // fits in memory
+    [InlineData(8, 1, 9)]   // one block in memory, the rest in files
+    [InlineData(0, 1, 9)]
+    public void Replay_stays_off_the_disk_while_it_fits_in_memory(int megabytes, int fewest, int most)
+    {
+        var folder = clips.Out($"memory{megabytes}");
+        var seen = new List<string>();
+        Directory.CreateDirectory(folder);
+        using (var watcher = new FileSystemWatcher(folder))
+        {
+            watcher.Created += (_, e) => { lock (seen) seen.Add(e.FullPath); };
+            watcher.EnableRaisingEvents = true;
+            using var recorder = new Recorder(new RecorderOptions
+            {
+                Capture = "nullsrc=size=640x360:rate=30,geq=random(1)*255:128:128,realtime,format=bgra",
+                Video = new VideoSettings(0, 0, 30, 30_000_000),
+                ReplaySeconds = 4,
+                ReplayFolder = folder,
+                ReplayMemory = (long)megabytes << 20,
+            });
+            recorder.Start().GetAwaiter().GetResult();
+            Thread.Sleep(5000);
+            var clip = clips.Out($"memory{megabytes}.mp4");
+            Assert.InRange(recorder.SaveReplay(clip, 4).GetAwaiter().GetResult(), 3.5, 6.5);
+            var stats = Measure(clip);
+            Assert.InRange(stats.LastPicture, 3.4, 6.5);
+            Assert.InRange(stats.LongestGap, 0, 1 / 30.0 + 0.001);
+        }
+        Assert.InRange(seen.Count, fewest, most);
+        Assert.Empty(Directory.GetFiles(folder));
+    }
+
     [Fact]
     public void Clip_length_can_change_while_it_runs()
     {

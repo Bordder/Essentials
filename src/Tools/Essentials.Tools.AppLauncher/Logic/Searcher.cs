@@ -22,7 +22,9 @@ public static class Searcher
 
         if (Calculator.TryEvaluate(query, culture, out var answer))
         {
-            var plain = answer.Replace(culture.NumberFormat.NumberGroupSeparator, "");
+            // Windows lets people choose to have no separator at all.
+            var separator = culture.NumberFormat.NumberGroupSeparator;
+            var plain = separator.Length == 0 ? answer : answer.Replace(separator, "");
             results.Insert(0, Made(new("answer", answer, "Press Enter to copy", ItemKind.Answer, plain)));
         }
         else if (Address.FilePath(query, expandVariables) is { } path)

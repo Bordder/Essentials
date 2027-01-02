@@ -12,7 +12,7 @@ public sealed class HardwareMonitorTool : ITool
     private readonly TelemetryService _telemetry = TelemetryService.Shared;
     private IToolContext _context = null!;
     private Session? _session;
-    private IDisposable? _sessionSensors;
+    private IDisposable? _sessionSensors, _sessionWork;
 
     public string Id => "hardware-monitor";
 
@@ -42,6 +42,7 @@ public sealed class HardwareMonitorTool : ITool
         Directory.CreateDirectory(LogFolder);
         _session = new Session(Path.Combine(LogFolder, $"{DateTime.Now:yyyy-MM-dd HH.mm.ss}.csv"), _telemetry.Readings);
         _sessionSensors = _telemetry.UseSensors();
+        _sessionWork = Work.Begin("Hardware Monitor is logging a session");
     }
 
     public void EndSession()
@@ -49,6 +50,8 @@ public sealed class HardwareMonitorTool : ITool
         _session?.End();
         _sessionSensors?.Dispose();
         _sessionSensors = null;
+        _sessionWork?.Dispose();
+        _sessionWork = null;
     }
 
     private void OnUpdated()
@@ -56,7 +59,7 @@ public sealed class HardwareMonitorTool : ITool
         History.Add(_telemetry.Readings);
         if (_session is not { IsRunning: true }) return;
         try { _session.Add(_telemetry.Readings, _telemetry.Figures); }
-        catch (IOException error)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             _context.Log("Could not write the session log", error);
             EndSession();
@@ -90,7 +93,8 @@ public sealed class Session(string file, IReadOnlyList<SensorReading> sensors)
     public void End()
     {
         _ended ??= DateTime.Now;
-        _writer?.Dispose();
+        try { _writer?.Dispose(); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Problem = $"The end of the log is missing: {error.Message}"; }
         _writer = null;
     }
 }

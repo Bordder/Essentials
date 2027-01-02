@@ -5,24 +5,70 @@ namespace Essentials.Tools.Clips.Engine;
 
 /// <summary>
 /// Holds the last few minutes of encoded video and sound for "save what just happened".
-/// It lives in temporary files instead of memory, which the game needs more. Windows deletes
-/// those files when they are closed, even after a crash.
+/// A usual length stays in memory, because clipping is on all day and would otherwise write hundreds of
+/// gigabytes a day to the disk. Only what is longer than that goes to temporary files. Windows deletes
+/// those when they are closed, even after a crash.
 /// </summary>
 public sealed unsafe class PacketStore : IDisposable
 {
-    private const double ChunkSeconds = 10;
+    private const double FileSeconds = 10;
+    private const int BlockSize = 8 << 20;
 
     internal readonly record struct Entry(int Track, long Pts, long Dts, long Duration, bool Key, double Time, Chunk Chunk, long Offset, int Size);
 
-    internal sealed class Chunk(string path, double start)
+    /// <summary>A stretch of packets, freed when the last one in it is no longer needed.</summary>
+    internal abstract class Chunk
     {
-        private readonly FileStream _file = new(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
         private int _users = 1;
 
-        public double Start => start;
-        public long Length { get; private set; }
+        public long Length { get; protected set; }
+        public abstract bool HasRoom(int size, double time);
+        /// <summary>Returns where the data went.</summary>
+        public abstract long Append(ReadOnlySpan<byte> data);
+        public abstract void Read(Span<byte> target, long offset);
+        protected abstract void Free();
 
-        public long Append(ReadOnlySpan<byte> data)
+        public void Hold() => Interlocked.Increment(ref _users);
+        public void Release() { if (Interlocked.Decrement(ref _users) == 0) Free(); }
+    }
+
+    private sealed class MemoryChunk(int size, MemoryUse use) : Chunk
+    {
+        private readonly byte* _data = Take(size, use);
+
+        private static byte* Take(int size, MemoryUse use)
+        {
+            var data = (byte*)NativeMemory.Alloc((nuint)size);
+            use.Add(size);
+            return data;
+        }
+
+        public override bool HasRoom(int more, double time) => Length + more <= size;
+
+        public override long Append(ReadOnlySpan<byte> data)
+        {
+            var offset = Length;
+            data.CopyTo(new Span<byte>(_data + offset, (int)(size - offset)));
+            Length += data.Length;
+            return offset;
+        }
+
+        public override void Read(Span<byte> target, long offset) => new ReadOnlySpan<byte>(_data + offset, target.Length).CopyTo(target);
+
+        protected override void Free()
+        {
+            NativeMemory.Free(_data);
+            use.Add(-size);
+        }
+    }
+
+    private sealed class FileChunk(string path, double start) : Chunk
+    {
+        private readonly FileStream _file = new(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+
+        public override bool HasRoom(int more, double time) => time - start < FileSeconds;
+
+        public override long Append(ReadOnlySpan<byte> data)
         {
             var offset = Length;
             RandomAccess.Write(_file.SafeFileHandle, data, offset);
@@ -30,7 +76,7 @@ public sealed unsafe class PacketStore : IDisposable
             return offset;
         }
 
-        public void Read(Span<byte> target, long offset)
+        public override void Read(Span<byte> target, long offset)
         {
             while (target.Length > 0)
             {
@@ -41,17 +87,30 @@ public sealed unsafe class PacketStore : IDisposable
             }
         }
 
-        public void Hold() => Interlocked.Increment(ref _users);
-        public void Release() { if (Interlocked.Decrement(ref _users) == 0) _file.Dispose(); }
+        protected override void Free() => _file.Dispose();
     }
 
+    /// <summary>Memory held now. A clip being saved on another thread gives its part back later.</summary>
+    private sealed class MemoryUse
+    {
+        private long _bytes;
+        public long Bytes => Interlocked.Read(ref _bytes);
+        public void Add(long bytes) => Interlocked.Add(ref _bytes, bytes);
+    }
+
+    /// <summary>A thirty-second part of the PC's memory: 512 MB with 16 GB. The game needs the rest more.</summary>
+    public static long UsualMemory { get; } = Math.Clamp(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 32, 64L << 20, 512L << 20);
+
+    private readonly MemoryUse _use = new();
+    private readonly long _memory;
     private readonly string _folder;
     private readonly TrackFormat[] _tracks;
     private readonly Queue<Entry> _entries = new();
     private Chunk? _chunk;
 
-    public PacketStore(string folder, IEnumerable<TrackFormat> tracks, double seconds)
+    public PacketStore(string folder, IEnumerable<TrackFormat> tracks, double seconds, long? memory = null)
     {
+        _memory = memory ?? UsualMemory;
         _folder = Directory.CreateDirectory(folder).FullName;
         _tracks = [.. tracks];
         Seconds = seconds;
@@ -61,10 +120,11 @@ public sealed unsafe class PacketStore : IDisposable
     {
         var time = Ffmpeg.Seconds(packet->pts, _tracks[track].TimeBase);
         var key = (packet->flags & ffmpeg.AV_PKT_FLAG_KEY) != 0;
-        if (_chunk is null || time - _chunk.Start >= ChunkSeconds)
+        if (_chunk?.HasRoom(packet->size, time) != true)
         {
             _chunk?.Release();
-            _chunk = new Chunk(Path.Combine(_folder, $"{Guid.NewGuid():N}.replay"), time);
+            _chunk = null;
+            _chunk = NewChunk(packet->size, time);
         }
         _chunk.Hold();
         var offset = _chunk.Append(new ReadOnlySpan<byte>(packet->data, packet->size));
@@ -72,6 +132,14 @@ public sealed unsafe class PacketStore : IDisposable
 
         // Two seconds more than asked for, because a clip can only start at a key frame.
         while (_entries.TryPeek(out var oldest) && oldest.Time < time - Seconds - 2) _entries.Dequeue().Chunk.Release();
+    }
+
+    private Chunk NewChunk(int size, double time)
+    {
+        size = Math.Max(size, BlockSize);
+        return _use.Bytes + size <= _memory
+            ? new MemoryChunk(size, _use)
+            : new FileChunk(Path.Combine(_folder, $"{Guid.NewGuid():N}.replay"), time);
     }
 
     /// <summary>How much to keep. Set it on the thread that adds packets.</summary>
