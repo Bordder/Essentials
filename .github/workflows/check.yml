@@ -26,8 +26,12 @@ jobs:
           Start-Sleep 8
           out/check/check.exe (Resolve-Path shots).Path
           Get-Content $env:LOCALAPPDATA/Essentials/essentials.log -ErrorAction SilentlyContinue | Select-Object -Last 30
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: shots
+      - shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          foreach ($n in 'drag','done') {
+            $i = [Drawing.Image]::FromFile((Resolve-Path "shots/$n.png").Path)
+            $b = New-Object Drawing.Bitmap $i, 800, ([int](800 * $i.Height / $i.Width))
+            $m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+            "IMG $n " + [Convert]::ToBase64String($m.ToArray())
+          }

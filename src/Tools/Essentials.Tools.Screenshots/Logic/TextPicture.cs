@@ -11,9 +11,9 @@ public static class TextPicture
     /// Returns the picture enlarged, or shrunk if it has to be, with a margin in the colour of its corner.
     /// Pixels are premultiplied BGRA, and see-through parts become white.
     /// </summary>
-    public static (byte[] Pixels, int Width, int Height) Prepare(byte[] source, int width, int height, int longestSide)
+    public static (byte[] Pixels, int Width, int Height) Prepare(byte[] source, int width, int height, int longestSide, double enlarge = Enlarge)
     {
-        var scale = Math.Min(Enlarge, (longestSide - 2.0 * Margin) / Math.Max(width, height));
+        var scale = Math.Min(enlarge, (longestSide - 2.0 * Margin) / Math.Max(width, height));
         int innerWidth = Math.Max(1, (int)(width * scale)), innerHeight = Math.Max(1, (int)(height * scale));
         int fullWidth = innerWidth + 2 * Margin, fullHeight = innerHeight + 2 * Margin;
         var result = new byte[fullWidth * fullHeight * Mosaic.BytesPerPixel];

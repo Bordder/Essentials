@@ -32,6 +32,7 @@ static class P
     static void Main(string[] args)
     {
         if (args.Length > 0) { EndToEnd(args[0]); return; }
+        Sweep.Run();
         Console.WriteLine("Languages: " + string.Join(", ", WindowsTextReader.Languages()) + " max " + OcrEngine.MaxImageDimension);
         var para = "The quick brown fox jumps over the lazy dog.\nOpen Settings, then choose Display (2 screens).\nTotal: $1,249.50 on 02/01/2027 at 14:35\nhttps://github.com/alfbaggers/Essentials";
         var table = new[] { ("Name", "Size", "Date"), ("report.pdf", "120 KB", "Monday"), ("holiday.png", "3 MB", "Friday") };
