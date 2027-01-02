@@ -39,21 +39,13 @@ function OpenTool($name) {
   [U]::Click($r.L + 150, $r.T + 120); [U]::Keys(0x11, 0x41); [Windows.Forms.SendKeys]::SendWait($name); Start-Sleep -Milliseconds 300
   [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 3
 }
-OpenTool 'Clips'; [U]::Keys(0x11,0x12,0x53); Start-Sleep 2; Shot 'clips'
-"--- overlay"
-OpenTool 'Game Overlay'; [U]::Keys(0x11,0x12,0x4F); Start-Sleep 12; Shot 'overlay'
-Get-Process | Where-Object Name -like 'Essentials*' | Format-Table Name, Id | Out-String
-"--- file search"
+function Mem($n) { $app.Refresh(); "$n : working $([int]($app.WorkingSet64/1MB)) private $([int]($app.PrivateMemorySize64/1MB)) MB" }
+Mem 'start'
 OpenTool 'File Search'; $r = New-Object U+R; [void][U]::GetWindowRect($h, [ref]$r)
-[U]::Click($r.L + 400, $r.T + 230); Start-Sleep 20; Shot 'scanned'
-[Windows.Forms.SendKeys]::SendWait('notepad.exe'); Start-Sleep 2; Shot 'found'
-Set-Content "$HOME/Desktop/brand new zebra file.txt" x; Start-Sleep 3
-[U]::Keys(0x11,0x41); [Windows.Forms.SendKeys]::SendWait('zebra'); Start-Sleep 3; Shot 'newfile'
-"--- full screen screenshot"
-OpenTool 'Screenshots'; [U]::Keys(0x11,0x2C); Start-Sleep 3; Shot 'editor'
-"--- hidden in the tray"
-$app.CloseMainWindow() | Out-Null; Start-Sleep 2; $app.Refresh(); $before = $app.TotalProcessorTime.TotalSeconds; Start-Sleep 10
-$app.Refresh(); "alive: $(-not $app.HasExited), processor seconds in 10 s: $([math]::Round($app.TotalProcessorTime.TotalSeconds - $before, 1)), memory MB: $([int]($app.WorkingSet64/1MB))"
+[U]::Click($r.L + 400, $r.T + 230)
+foreach ($i in 1..8) { Start-Sleep 5; Mem "after $($i*5) s" }
+foreach ($w in 'n','no','not','a','e','exe','dll','zebra') { [U]::Keys(0x11,0x41); [Windows.Forms.SendKeys]::SendWait($w); Start-Sleep 1 }
+Mem 'searched'; Shot 'searched'
 "--- log"
 Get-Content $log -ErrorAction SilentlyContinue | Select-Object -Last 120
 Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='.NET Runtime','Application Error'} -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List Message | Out-String
