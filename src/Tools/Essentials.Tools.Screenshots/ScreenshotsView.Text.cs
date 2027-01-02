@@ -15,7 +15,7 @@ public partial class ScreenshotsView
     private async void LoadLanguages()
     {
         IReadOnlyList<(string Code, string Name)> languages;
-        try { languages = await Task.Run(TextReader.Languages); }
+        try { languages = await Task.Run(WindowsTextReader.Languages); }
         catch (Exception error)
         {
             _tool.Log("Could not ask Windows for its text readers", error);
