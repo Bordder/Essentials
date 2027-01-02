@@ -100,12 +100,12 @@ public static class ToolCatalog
             "everything find folders index"),
 
         new("screenshots", "Screenshots",
-            "Capture any part of your screen, then crop it, mark it up or blur it.",
-            ["Capture an area, a window or everything", "Arrows, text, shapes, pen and numbers", "Crop, and blur or block out private details", "Copy or save in one press", "Shortcuts that work in every app"],
+            "Capture any part of your screen, mark it up, or copy the words in it.",
+            ["Capture an area, a window or everything", "Copy the text from anything on screen", "Arrows, text, shapes, pen and numbers", "Crop, and blur or block out private details", "Copy or save in one press", "Shortcuts that work in every app"],
             "Nothing extra.",
             "Blurred text can sometimes be worked out. Use a solid block for passwords. Games in exclusive fullscreen and protected video can come out black.",
             "M7 2V17H22 M2 7H17V22",
-            "snip capture annotate crop blur"),
+            "snip capture annotate crop blur ocr copy text read extract"),
 
         new("archives", "Archives",
             "Open and make compressed files without a separate app.",

@@ -25,6 +25,7 @@
         <WrapPanel>
             <Button Content="Area or window" Style="{StaticResource PrimaryButton}" Margin="0,0,10,10" Padding="24,12" Click="OnArea" />
             <Button Content="Full screen" Style="{StaticResource CaptureButton}" Click="OnScreen" />
+            <Button Content="Copy text" Style="{StaticResource CaptureButton}" Click="OnText" />
             <Button x:Name="RepeatButton" Content="Same area again" Style="{StaticResource CaptureButton}" Click="OnRepeat" />
             <ComboBox x:Name="DelayBox" Width="140" Margin="0,0,10,10" SelectedIndex="0" VerticalAlignment="Center" AutomationProperties.Name="Delay">
                 <ComboBoxItem Content="No delay" Tag="0" />
@@ -52,6 +53,20 @@
                 <StackPanel x:Name="KeyRows" />
                 <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="18" Margin="0,2,0,0"
                            Text="They work in every app. Click a box and press the new keys. Backspace removes one." />
+
+                <TextBlock Text="Copied text" Style="{StaticResource HeadingText}" Margin="0,20,0,8" />
+                <StackPanel x:Name="NoReader" Visibility="Collapsed" Margin="0,0,0,8">
+                    <TextBlock Style="{StaticResource BodyText}" Foreground="{DynamicResource ProblemBrush}"
+                               Text="Windows has no text reader installed. Add or open your language in Windows Settings and install its basic typing or text recognition feature." />
+                    <Button Content="Open language settings" Padding="12,6" Margin="0,8,0,0" HorizontalAlignment="Left" Style="{StaticResource PlainButton}" Click="OnLanguageSettings" />
+                </StackPanel>
+                <DockPanel x:Name="LanguageRow" Visibility="Collapsed" Margin="0,0,0,8">
+                    <TextBlock Text="Language" Style="{StaticResource RowLabel}" />
+                    <ComboBox x:Name="LanguageBox" SelectionChanged="OnLanguage" AutomationProperties.Name="Language of the text" />
+                </DockPanel>
+                <CheckBox x:Name="ParagraphBox" Content="Join lines into one paragraph" Click="OnParagraph" />
+                <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="18" Margin="0,6,0,0"
+                           Text="Windows reads the text on this PC. Nothing is sent anywhere. Check numbers and codes, as it can misread them." />
             </StackPanel>
 
             <StackPanel Grid.Column="2">

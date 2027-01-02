@@ -38,17 +38,19 @@ public partial class EditorWindow : Window
     private readonly Shot _shot;
     private readonly ScreenshotsSettings _settings;
     private readonly PictureOutput _output;
+    private readonly TextCopier _text;
     private EditorState? _kept;
     private string? _savedPath;
     private bool _fit = true, _updating, _busy, _closeWithoutAsking;
     private (Point Pointer, double X, double Y)? _pan;
 
-    public EditorWindow(Shot shot, ScreenshotsSettings settings, PictureOutput output, double unit)
+    public EditorWindow(Shot shot, ScreenshotsSettings settings, PictureOutput output, TextCopier text, double unit)
     {
         InitializeComponent();
         _shot = shot;
         _settings = settings;
         _output = output;
+        _text = text;
 
         foreach (var (tool, key, name, icon) in Tools)
         {
@@ -210,6 +212,7 @@ public partial class EditorWindow : Window
             switch (e.Key)
             {
                 case Key.C: OnCopy(this, e); return;
+                case Key.T: OnCopyText(this, e); return;
                 case Key.S when shift: OnSaveAs(this, e); return;
                 case Key.S: OnSave(this, e); return;
                 case Key.Z when shift: OnRedo(this, e); return;

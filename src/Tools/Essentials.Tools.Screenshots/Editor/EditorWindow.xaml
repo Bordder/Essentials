@@ -95,6 +95,8 @@
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="UndoButton" Style="{StaticResource IconButton}" Click="OnUndo" ToolTip="Undo (Ctrl+Z)" Tag="M8 5L4 9L8 13 M4 9H14A5 5 0 0 1 14 19H9" />
                 <Button x:Name="RedoButton" Style="{StaticResource IconButton}" Click="OnRedo" ToolTip="Redo (Ctrl+Y)" Tag="M16 5L20 9L16 13 M20 9H10A5 5 0 0 0 10 19H15" />
+                <Button x:Name="CopyTextButton" Style="{StaticResource IconButton}" Click="OnCopyText" ToolTip="Copy the text in the picture (Ctrl+T)"
+                        Tag="M4 8V4H8 M16 4H20V8 M20 16V20H16 M8 20H4V16 M8.5 9H15.5 M12 9V16" />
                 <Rectangle Width="1" Height="26" Margin="10,0" Fill="{DynamicResource LineBrush}" />
 
                 <StackPanel x:Name="ColourOptions" Orientation="Horizontal" />

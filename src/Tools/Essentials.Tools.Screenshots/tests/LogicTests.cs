@@ -117,3 +117,58 @@ public class FileNameTests
         Assert.Equal("Screenshot 2026-12-30 210509 (3).png", Path.GetFileName(FileNames.Next("shots", time, ".png", taken.Contains)));
     }
 }
+
+public class ReadTextTests
+{
+    private static string Join(bool oneParagraph, params string[][] lines) => ReadText.Join(lines, oneParagraph, "\n");
+
+    [Fact]
+    public void Keeps_lines_and_skips_empty_ones() =>
+        Assert.Equal("Save as\nPNG file", Join(false, ["Save", "as"], [], ["PNG", "file"]));
+
+    [Fact]
+    public void One_paragraph_joins_lines_and_split_words() =>
+        Assert.Equal("a well-known fact 5 - 3", Join(true, ["a", "well-"], ["known", "fact"], ["5", "-"], ["3"]));
+
+    [Fact]
+    public void Chinese_and_Japanese_get_no_spaces_but_Korean_and_mixed_text_do()
+    {
+        Assert.Equal("設定を開く", Join(false, ["設", "定", "を", "開", "く"]));
+        Assert.Equal("你好世界", Join(true, ["你", "好"], ["世", "界"]));
+        Assert.Equal("설정 열기", Join(false, ["설정", "열기"]));
+        Assert.Equal("Windows 設定", Join(false, ["Windows", "設", "定"]));
+    }
+
+    [Fact]
+    public void Preview_is_one_short_line()
+    {
+        Assert.Equal("one two", ReadText.Preview("one\r\n  two"));
+        Assert.Equal(new string('x', 90) + "...", ReadText.Preview(new string('x', 200)));
+    }
+}
+
+public class TextPictureTests
+{
+    [Fact]
+    public void Doubles_the_picture_and_adds_a_margin_in_the_corner_colour()
+    {
+        byte[] source = [10, 20, 30, 255, 200, 200, 200, 255];
+        var (pixels, width, height) = TextPicture.Prepare(source, 2, 1, 10000);
+        Assert.Equal((4 + 48, 2 + 48), (width, height));
+        Assert.Equal(new byte[] { 10, 20, 30, 255 }, pixels[..4]);
+        Assert.Equal(new byte[] { 10, 20, 30, 255 }, pixels[^4..]);
+        var lastInside = (24 * width + 24 + 3) * 4;
+        Assert.Equal(new byte[] { 200, 200, 200, 255 }, pixels[lastInside..(lastInside + 4)]);
+    }
+
+    [Theory]
+    [InlineData(5120, 20)]
+    [InlineData(20, 5120)]
+    public void Never_goes_over_the_reader_s_limit(int width, int height)
+    {
+        var ready = TextPicture.Prepare(new byte[width * height * 4], width, height, 2600);
+        Assert.True(Math.Max(ready.Width, ready.Height) <= 2600);
+        // See-through turns white.
+        Assert.Equal(255, ready.Pixels[0]);
+    }
+}
