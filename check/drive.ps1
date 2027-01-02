@@ -15,7 +15,7 @@ function Pick($e) { $e.GetCurrentPattern([Windows.Automation.SelectionItemPatter
 function Shot($n) {
   $b=New-Object Drawing.Bitmap 1024,768; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size)
   $m=New-Object IO.MemoryStream; $b.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg); "IMG $n " + [Convert]::ToBase64String($m.ToArray()) }
-Pick (Find 'Clips*' 'ListItem'); Press (Find 'Open Clips' 'Button')
+Pick (Find 'Clips*' 'ListItem'); Press (Find 'Clips' 'Button')
 $clip = Find 'Test clip' 'ListItem'; Pick $clip; $clip.SetFocus(); [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 4
 $box = Find 'How to save' 'ComboBox'; $box.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 1
 Pick (Find 'Other size limit' 'ListItem')

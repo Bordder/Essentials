@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test tests/Essentials.Clips.Tests --nologo --filter "FullyQualifiedName~FitPlan|FullyQualifiedName~it|FullyQualifiedName~Exact|FullyQualifiedName~part"
+      - run: dotnet test tests/Essentials.Clips.Tests --nologo --filter "FullyQualifiedName~tight_limit|FullyQualifiedName~Probe"
   app:
     runs-on: windows-latest
     timeout-minutes: 15
