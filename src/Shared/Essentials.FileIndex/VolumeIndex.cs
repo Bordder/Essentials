@@ -32,6 +32,7 @@ public sealed class VolumeIndex
     public const int MaxNameLength = 255;
     private const uint FileMagic = 0x31494645; // "EFI1"
     private const int HashSize = 32;
+    private const int Step = 1 << 20;
 
     private static readonly string[] ClutterNames =
     [
@@ -463,10 +464,9 @@ public sealed class VolumeIndex
 
             void Write(ReadOnlySpan<byte> bytes)
             {
-                const int step = 1 << 20;
-                for (; bytes.Length > 0; bytes = bytes[Math.Min(step, bytes.Length)..])
+                for (; bytes.Length > 0; bytes = bytes[Math.Min(Step, bytes.Length)..])
                 {
-                    var part = bytes[..Math.Min(step, bytes.Length)];
+                    var part = bytes[..Math.Min(Step, bytes.Length)];
                     hash.AppendData(part);
                     stream.Write(part);
                 }
@@ -523,8 +523,13 @@ public sealed class VolumeIndex
 
         void Read(Span<byte> bytes)
         {
-            stream.ReadExactly(bytes);
-            hash.AppendData(bytes);
+            // In steps, because a pipe borrows an array as large as the request and .NET then keeps it: 128 MB for the names of a full drive.
+            for (; bytes.Length > 0; bytes = bytes[Math.Min(Step, bytes.Length)..])
+            {
+                var part = bytes[..Math.Min(Step, bytes.Length)];
+                stream.ReadExactly(part);
+                hash.AppendData(part);
+            }
         }
     }
 }

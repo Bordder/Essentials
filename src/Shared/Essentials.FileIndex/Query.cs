@@ -66,7 +66,7 @@ public sealed class Query
     internal Match Check(VolumeIndex index, int entry, PathBuffer buffer)
     {
         var flags = index.Flags(entry);
-        var isFolder = flags.HasFlag(EntryFlags.Folder);
+        var isFolder = (flags & EntryFlags.Folder) != 0; // HasFlag makes garbage until .NET has optimized this, 70 MB per search of a full drive
         if (_folders is { } wanted && wanted != isFolder) return Match.No;
         var name = index.Name(entry);
 
@@ -280,13 +280,14 @@ public sealed class Query
             NeedsPath = choices.Any(c => c.Contains('\\') || c.Contains('/') || c is [_, ':']);
             _choices = [.. choices.Select(Prepare)];
             Words = NeedsPath ? [] : [.. _choices.Where(c => !c.Wild).Select(c => c.Text)];
+            MayBeInPath = !NeedsPath && _choices.Any(c => !c.Wild); // kept, because it is asked for every file
         }
 
         public bool IsEmpty => _choices.Length == 0;
 
         /// <summary>The word has a slash or is a drive, so it can only match a full path.</summary>
         public bool NeedsPath { get; }
-        public bool MayBeInPath => !NeedsPath && _choices.Any(c => !c.Wild);
+        public bool MayBeInPath { get; }
         public string[] Words { get; }
 
         public bool IsIn(ReadOnlySpan<char> text)

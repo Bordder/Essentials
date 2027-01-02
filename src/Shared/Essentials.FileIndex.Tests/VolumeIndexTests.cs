@@ -107,6 +107,25 @@ public class VolumeIndexTests
         Assert.Equal(-1, loaded.Find($"{Root}Docs{S}Report.pdf"));
     }
 
+    private sealed class ReadSizes(byte[] data) : MemoryStream(data)
+    {
+        public int Largest;
+        public override int Read(Span<byte> buffer) { Largest = Math.Max(Largest, buffer.Length); return base.Read(buffer); }
+    }
+
+    [Fact]
+    public void Loads_in_small_pieces()
+    {
+        // A pipe borrows an array as large as what is asked for, and .NET keeps it: 128 MB after a fast scan.
+        var (index, docs, _) = Sample();
+        for (var i = 0; i < 300_000; i++) index.Add(docs, $"file{i}.txt", i, 1, EntryFlags.None);
+        using var file = new MemoryStream();
+        index.Save(file, default);
+        var pipe = new ReadSizes(file.ToArray());
+        Assert.Equal(index.Count, VolumeIndex.Load(pipe, out _).Count);
+        Assert.InRange(pipe.Largest, 1, 1 << 20);
+    }
+
     [Fact]
     public void Rejects_a_damaged_file()
     {
