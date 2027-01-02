@@ -130,24 +130,23 @@ public partial class MainWindow : Window
 
     // ---- Backup ----
 
-    private void OnBackUpClick(object sender, RoutedEventArgs e) => _backup.AskAndSave(this);
+    private void OnBackUpClick(object sender, RoutedEventArgs e) { _backup.AskAndSave(this); RevealBackup(); }
 
-    private void OnRestoreClick(object sender, RoutedEventArgs e) => _backup.AskAndRestore(this);
+    private void OnRestoreClick(object sender, RoutedEventArgs e) { _backup.AskAndRestore(this); RevealBackup(); }
 
-    private void OnUndoRestoreClick(object sender, RoutedEventArgs e) => _backup.AskAndUndo(this);
+    private void OnUndoRestoreClick(object sender, RoutedEventArgs e) { _backup.AskAndUndo(this); RevealBackup(); }
 
     /// <summary>Ends a restore once the tools run, and shows how it went. False when there was none.</summary>
     public bool FinishRestore()
     {
         if (!_backup.Finish()) return false;
         // Loading the window shows the last tool's page, so this has to come after that.
-        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
-        {
-            ShowSettings(true);
-            BackupArea.BringIntoView();
-        });
+        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () => { ShowSettings(true); RevealBackup(); });
         return true;
     }
+
+    /// <summary>The result appears under the buttons, which can be below the edge. Waits until it has its size.</summary>
+    private void RevealBackup() => Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () => BackupArea.BringIntoView());
 
     // ---- Updates ----
 
