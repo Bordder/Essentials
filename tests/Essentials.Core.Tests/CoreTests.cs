@@ -91,7 +91,7 @@ public class MenuTests
     {
         var fail = true;
         var tool = new FakeTool("clips") { View = () => fail ? throw new InvalidOperationException("no codec") : new object() };
-        var entry = new MenuModel([tool]).All[^1];
+        var entry = new MenuModel([tool]).All.Single(e => e.IsBuilt);
         Assert.NotNull(entry.Open());
         Assert.False(entry.IsOpen);
         Assert.Contains("no codec", entry.Problem);
