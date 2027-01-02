@@ -39,6 +39,8 @@ every anti-cheat reacts.
 - **Clips:** record a single window and a borderless single-player game. Try computer sound, one app's sound and the
   microphone. Does the page say it uses the graphics card, and how much FPS do recording and clipping cost? A game in
   exclusive full screen or an HDR screen may look wrong or black.
+- **Clips:** leave clipping on while the screen sleeps or while you lock the PC, then come back. Within a minute of waking up
+  the page should say that clipping is on. In Task Manager, Essentials should write next to nothing to the disk.
 - **Game Overlay:** tick everything. Each item should show a number. A dash means no reading, and the page says why. Processor
   temperature needs the PawnIO driver.
 - **Game Overlay:** it closes itself while it sees a known anti-cheat running. That is on purpose.
