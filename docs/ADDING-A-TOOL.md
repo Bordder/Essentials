@@ -54,7 +54,7 @@ public sealed class ClipsTool : ITool
 
 `ClipsView` is a normal WPF `UserControl`. The ids are in `src/Essentials.Core/ToolCatalog.cs`: `game-overlay`,
 `hardware-monitor`, `benchmark`, `window-manager`, `app-launcher`, `image-resizer`, `volume-mixer`, `taskbar`,
-`file-search`, `screenshots`, `archives`, `clips`.
+`file-search`, `screenshots`, `archives`, `clips`, `clipboard-history`.
 
 The menu switches the tool from "Not built yet" to "Ready" as soon as its project exists. Update its text in
 `ToolCatalog` if what you built differs from the plan there.

@@ -1,7 +1,8 @@
 # Essentials
 
-One Windows app that holds twelve everyday tools: volume mixer, app launcher, file search, archives, image resizer,
-screenshots, window manager, taskbar settings, clips, game overlay, hardware monitor and benchmark.
+One Windows app that holds thirteen everyday tools: volume mixer, app launcher, file search, archives, image resizer,
+screenshots, window manager, taskbar settings, clips, game overlay, hardware monitor, benchmark and
+clipboard history.
 
 **This is a beta.** It passed its automated tests, but most of it has barely been used on real Windows yet. Downloads are
 under [Releases](https://github.com/alfbaggers/Essentials/releases). Run `Essentials-<version>-setup.exe`. It adds

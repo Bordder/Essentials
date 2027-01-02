@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTarget)</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <!-- Tests is a separate project that compiles Logic on its own, so it also runs without Windows. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Placing a pop-up on the right screen works the same way in both tools. -->
+    <Compile Include="..\Essentials.Tools.AppLauncher\Windows\Screens.cs" Link="Windows\Screens.cs" />
+    <ProjectReference Include="..\..\Essentials.Core\Essentials.Core.csproj" />
+    <ProjectReference Include="..\..\Shared\Essentials.Telemetry\Essentials.Telemetry.csproj" />
+    <ProjectReference Include="..\..\Shared\Essentials.Telemetry.Windows\Essentials.Telemetry.Windows.csproj" />
+  </ItemGroup>
+</Project>

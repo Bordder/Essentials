@@ -122,5 +122,13 @@ public static class ToolCatalog
             "It only uses ordinary Windows screen capture and never touches the game. Protected video, such as Netflix, records as black. Games in exclusive full screen may need borderless mode.",
             "M3 5H21V19H3Z M10 9L15 12L10 15Z",
             "video record recorder player trim vlc capture"),
+
+        new("clipboard-history", "Clipboard History",
+            "Search everything you copied and paste it again.",
+            ["Opens over anything with a shortcut, and pastes where you were", "Keeps text, links, pictures and files", "Pin what you use often", "Leaves out copies that password managers mark as private", "Stays on this PC, encrypted"],
+            "Nothing extra. It is off until you turn it on.",
+            "A password that you copy by hand from a web page or a note is saved like any other text. It can't paste into apps that run as administrator.",
+            "M5 5H19V21H5Z M9 3H15V7H9Z M8.5 11.5H15.5 M8.5 15.5H13",
+            "paste copy copied text snippets pin win+v"),
     ];
 }
