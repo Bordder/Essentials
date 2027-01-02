@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Essentials.Tools.Screenshots;
 using Windows.Graphics.Imaging;
+using BitmapFrame = System.Windows.Media.Imaging.BitmapFrame;
 using Windows.Media.Ocr;
 using System.Runtime.InteropServices.WindowsRuntime;
 
@@ -31,7 +32,7 @@ static class P
     static void Main(string[] args)
     {
         if (args.Length > 0) { EndToEnd(args[0]); return; }
-        Console.WriteLine("Languages: " + string.Join(", ", TextReader.Languages()) + " max " + OcrEngine.MaxImageDimension);
+        Console.WriteLine("Languages: " + string.Join(", ", WindowsTextReader.Languages()) + " max " + OcrEngine.MaxImageDimension);
         var para = "The quick brown fox jumps over the lazy dog.\nOpen Settings, then choose Display (2 screens).\nTotal: $1,249.50 on 02/01/2027 at 14:35\nhttps://github.com/alfbaggers/Essentials";
         var table = new[] { ("Name", "Size", "Date"), ("report.pdf", "120 KB", "Monday"), ("holiday.png", "3 MB", "Friday") };
         foreach (var size in new[] { 11.0, 12, 14, 20, 40 })
@@ -56,7 +57,7 @@ static class P
 
     static void Show(string name, Shot s, string? want)
     {
-        var got = ReadText.Join(Task.Run(() => TextReader.ReadAsync(s.Pixels, s.Width, s.Height, "")).Result!, false, "\n");
+        var got = ReadText.Join(Task.Run(() => WindowsTextReader.ReadAsync(s.Pixels, s.Width, s.Height, "")).Result!, false, "\n");
         var plain = Task.Run(async () =>
         {
             using var p = SoftwareBitmap.CreateCopyFromBuffer(s.Pixels.AsBuffer(), BitmapPixelFormat.Bgra8, s.Width, s.Height, BitmapAlphaMode.Premultiplied);
