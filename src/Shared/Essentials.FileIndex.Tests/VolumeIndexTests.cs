@@ -16,6 +16,20 @@ public class VolumeIndexTests
     }
 
     [Fact]
+    public void One_new_file_does_not_double_a_large_index()
+    {
+        var index = new VolumeIndex(Root);
+        for (var i = 0; i < 300_000; i++) index.Add(0, $"file number {i}.txt", 1, 1, EntryFlags.None);
+        var saved = new MemoryStream();
+        index.Save(saved, default);
+        saved.Position = 0;
+        var loaded = VolumeIndex.Load(saved, out _);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        loaded.Add(0, "one more", 1, 1, EntryFlags.None);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 100_000);
+    }
+
+    [Fact]
     public void Builds_paths_from_parents()
     {
         var (index, docs, report) = Sample();
