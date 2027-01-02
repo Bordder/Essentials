@@ -297,8 +297,8 @@ public sealed class VolumeIndex
 
     private int AppendRaw(int parent, ReadOnlySpan<char> name, long size, uint modified, byte flags)
     {
-        if (_used == _parents.Length) Resize(_used * 2);
-        if (_namesUsed + name.Length > _names.Length) Array.Resize(ref _names, checked((int)Math.Min(Array.MaxLength, _names.Length * 2L)));
+        if (_used == _parents.Length) Resize(Grown(_used));
+        if (_namesUsed + name.Length > _names.Length) Array.Resize(ref _names, Math.Max(Grown(_names.Length), checked(_namesUsed + name.Length)));
         var entry = _used++;
         _parents[entry] = parent;
         _nameStarts[entry] = _namesUsed;
@@ -310,6 +310,11 @@ public sealed class VolumeIndex
         _namesUsed += name.Length;
         return entry;
     }
+
+    /// <summary>A large index grows in small steps, because doubling it for one new file would cost hundreds of megabytes.</summary>
+    private static int Grown(int length) => (int)Math.Min(Array.MaxLength, length < 1 << 17 ? length * 2L : length + length / 8L);
+
+    private static int WithRoom(int length) => (int)Math.Min(Array.MaxLength, length + length / 16L);
 
     private void Resize(int entries)
     {
@@ -356,8 +361,8 @@ public sealed class VolumeIndex
         Lock.EnterWriteLock();
         try
         {
-            Resize(Math.Max(_used + _used / 16, 1024));
-            Array.Resize(ref _names, (int)Math.Min(Array.MaxLength, Math.Max(_namesUsed + _namesUsed / 16L, 16 * 1024)));
+            Resize(Math.Max(WithRoom(_used), 1024));
+            Array.Resize(ref _names, Math.Max(WithRoom(_namesUsed), 16 * 1024));
         }
         finally { Lock.ExitWriteLock(); }
     }
@@ -463,7 +468,7 @@ public sealed class VolumeIndex
 
         var root = new byte[rootLength];
         Read(root);
-        var index = new VolumeIndex(Encoding.UTF8.GetString(root), Math.Max(used, 1024), Math.Max(characters, 1024)) { _used = used, _namesUsed = characters };
+        var index = new VolumeIndex(Encoding.UTF8.GetString(root), Math.Max(WithRoom(used), 1024), Math.Max(WithRoom(characters), 1024)) { _used = used, _namesUsed = characters };
         Read(MemoryMarshal.AsBytes(index._parents.AsSpan(0, used)));
         Read(index._nameLengths.AsSpan(0, used));
         Read(MemoryMarshal.AsBytes(index._sizes.AsSpan(0, used)));
