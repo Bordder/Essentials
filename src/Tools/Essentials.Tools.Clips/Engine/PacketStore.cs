@@ -12,7 +12,7 @@ namespace Essentials.Tools.Clips.Engine;
 public sealed unsafe class PacketStore : IDisposable
 {
     private const double FileSeconds = 10;
-    private const int BlockSize = 8 << 20;
+    private const int SmallestBlock = 64 << 10, LargestBlock = 8 << 20;
 
     internal readonly record struct Entry(int Track, long Pts, long Dts, long Duration, bool Key, double Time, Chunk Chunk, long Offset, int Size);
 
@@ -103,6 +103,7 @@ public sealed unsafe class PacketStore : IDisposable
 
     private readonly MemoryUse _use = new();
     private readonly long _memory;
+    private readonly int _block;
     private readonly string _folder;
     private readonly TrackFormat[] _tracks;
     private readonly Queue<Entry> _entries = new();
@@ -111,6 +112,7 @@ public sealed unsafe class PacketStore : IDisposable
     public PacketStore(string folder, IEnumerable<TrackFormat> tracks, double seconds, long? memory = null)
     {
         _memory = memory ?? UsualMemory;
+        _block = (int)Math.Clamp(_memory / 16, SmallestBlock, LargestBlock);
         _folder = Directory.CreateDirectory(folder).FullName;
         _tracks = [.. tracks];
         Seconds = seconds;
@@ -136,7 +138,7 @@ public sealed unsafe class PacketStore : IDisposable
 
     private Chunk NewChunk(int size, double time)
     {
-        size = Math.Max(size, BlockSize);
+        size = Math.Max(size, _block);
         return _use.Bytes + size <= _memory
             ? new MemoryChunk(size, _use)
             : new FileChunk(Path.Combine(_folder, $"{Guid.NewGuid():N}.replay"), time);

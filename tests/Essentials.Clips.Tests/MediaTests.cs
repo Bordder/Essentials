@@ -166,12 +166,12 @@ public unsafe class MediaTests(ClipFixture clips) : IClassFixture<ClipFixture>
 
     /// <summary>Clipping runs all day. Writing it to the disk would be hundreds of gigabytes a day.</summary>
     [Theory]
-    [InlineData(64, 0, 0)]  // fits in memory
-    [InlineData(8, 1, 9)]   // one block in memory, the rest in files
+    [InlineData(64_000, 0, 0)]
+    [InlineData(500, 1, 9)] // most of it has to go to files
     [InlineData(0, 1, 9)]
-    public void Replay_stays_off_the_disk_while_it_fits_in_memory(int megabytes, int fewest, int most)
+    public void Replay_stays_off_the_disk_while_it_fits_in_memory(int kilobytes, int fewest, int most)
     {
-        var folder = clips.Out($"memory{megabytes}");
+        var folder = clips.Out($"memory{kilobytes}");
         var seen = new List<string>();
         Directory.CreateDirectory(folder);
         using (var watcher = new FileSystemWatcher(folder))
@@ -180,15 +180,15 @@ public unsafe class MediaTests(ClipFixture clips) : IClassFixture<ClipFixture>
             watcher.EnableRaisingEvents = true;
             using var recorder = new Recorder(new RecorderOptions
             {
-                Capture = "nullsrc=size=640x360:rate=30,geq=random(1)*255:128:128,realtime,format=bgra",
-                Video = new VideoSettings(0, 0, 30, 30_000_000),
+                Capture = "testsrc2=size=1280x720:rate=30,realtime,format=bgra",
+                Video = new VideoSettings(0, 0, 30, 8_000_000),
                 ReplaySeconds = 4,
                 ReplayFolder = folder,
-                ReplayMemory = (long)megabytes << 20,
+                ReplayMemory = kilobytes * 1000L,
             });
             recorder.Start().GetAwaiter().GetResult();
             Thread.Sleep(5000);
-            var clip = clips.Out($"memory{megabytes}.mp4");
+            var clip = clips.Out($"memory{kilobytes}.mp4");
             Assert.InRange(recorder.SaveReplay(clip, 4).GetAwaiter().GetResult(), 3.5, 6.5);
             var stats = Measure(clip);
             Assert.InRange(stats.LastPicture, 3.4, 6.5);

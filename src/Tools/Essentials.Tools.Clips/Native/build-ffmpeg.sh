@@ -7,6 +7,7 @@
 #   build-ffmpeg.sh linux DIR   writes the same version for Linux to DIR; the tests want tests/Essentials.Clips.Tests/Native
 set -euo pipefail
 target=${1:-windows}; here=$(dirname "$(realpath "$0")"); work=${WORK:-$(mktemp -d)}; pre=$work/$target; jobs=$(nproc)
+[ "$target" = linux ] && set -- linux "$(realpath -m "$2")" # the build changes folder
 mkdir -p "$pre/lib/pkgconfig" "$pre/include"
 # These two are C++, and FFmpeg links with C.
 addstd() { grep -q '^Libs:.*stdc++' "$pre/lib/pkgconfig/$1.pc" || sed -i 's/^Libs:.*/& -lstdc++/' "$pre/lib/pkgconfig/$1.pc"; }
