@@ -5,11 +5,11 @@ public static class TextPicture
 {
     /// <summary>
     /// How much to enlarge, best first. Measured on Windows with text of 10 to 40 pixels in three fonts:
-    /// three times gave the fewest mistakes. Where that finds nothing, another size sometimes does.
+    /// three times gave the fewest mistakes. What the reader skips at one size, it often finds at another.
     /// </summary>
     public static readonly IReadOnlyList<double> Sizes = [3, 2, 4];
 
-    private const int Margin = 24;
+    public const int Margin = 24;
     /// <summary>Keeps a whole 4K screen from taking hundreds of megabytes. A smaller area is not affected.</summary>
     private const double MostPixels = 32_000_000;
 
@@ -17,7 +17,7 @@ public static class TextPicture
     /// Returns the picture enlarged, or shrunk if it has to be, with a margin in the colour of its corner.
     /// Pixels are premultiplied BGRA, and see-through parts become white.
     /// </summary>
-    public static (byte[] Pixels, int Width, int Height) Prepare(byte[] source, int width, int height, int longestSide, double enlarge)
+    public static (byte[] Pixels, int Width, int Height, double Scale) Prepare(byte[] source, int width, int height, int longestSide, double enlarge)
     {
         var scale = Math.Min(Math.Min(enlarge, Math.Sqrt(MostPixels / ((double)width * height))), (longestSide - 2.0 * Margin) / Math.Max(width, height));
         int innerWidth = Math.Max(1, (int)(width * scale)), innerHeight = Math.Max(1, (int)(height * scale));
@@ -46,7 +46,7 @@ public static class TextPicture
                 }
             }
         });
-        return (result, fullWidth, fullHeight);
+        return (result, fullWidth, fullHeight, scale);
     }
 
     /// <summary>The two source pixels a new pixel lies between, and how far it is towards the second.</summary>

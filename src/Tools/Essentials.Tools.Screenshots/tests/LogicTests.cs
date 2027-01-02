@@ -153,7 +153,7 @@ public class TextPictureTests
     public void Doubles_the_picture_and_adds_a_margin_in_the_corner_colour()
     {
         byte[] source = [10, 20, 30, 255, 200, 200, 200, 255];
-        var (pixels, width, height) = TextPicture.Prepare(source, 2, 1, 10000, 2);
+        var (pixels, width, height, _) = TextPicture.Prepare(source, 2, 1, 10000, 2);
         Assert.Equal((4 + 48, 2 + 48), (width, height));
         Assert.Equal(new byte[] { 10, 20, 30, 255 }, pixels[..4]);
         Assert.Equal(new byte[] { 10, 20, 30, 255 }, pixels[^4..]);
@@ -199,6 +199,15 @@ public class TextRowsTests
     public void A_list_with_one_stray_label_keeps_the_order_it_was_read_in() => Assert.Equal(
         "One\nTwo\nThree\nNew",
         Read(At(0, 0, "One"), At(0, 30, "Two"), At(0, 60, "Three"), At(300, 0, "New")));
+
+    [Fact]
+    public void A_second_look_adds_only_what_was_skipped_and_in_its_place()
+    {
+        TextLine[] first = [At(0, 0, "Name"), At(0, 60, "holiday.png"), At(300, 0, "Size")];
+        TextLine[] second = [At(1, 1, "Nane"), At(0, 30, "report.pdf"), At(300, 31, "120 KB"), At(300, 59, "3 MB")];
+        Assert.Equal(["Name", "report.pdf", "holiday.png", "Size", "120 KB", "3 MB"],
+            TextRows.AddSkipped(first, second).Select(l => string.Join(' ', l.Words)));
+    }
 
     [Fact]
     public void Nothing_read_gives_nothing() => Assert.Equal("", Read());
