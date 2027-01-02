@@ -3,17 +3,23 @@ namespace Essentials.Tools.Screenshots;
 /// <summary>Gets a picture ready for Windows' text reader, which misses small letters and text that touches an edge.</summary>
 public static class TextPicture
 {
-    /// <summary>Screen text is often 12 pixels high. The reader does better with letters twice that size.</summary>
-    private const double Enlarge = 2;
+    /// <summary>
+    /// How much to enlarge, best first. Measured on Windows with text of 10 to 40 pixels in three fonts:
+    /// three times gave the fewest mistakes. Where that finds nothing, another size sometimes does.
+    /// </summary>
+    public static readonly IReadOnlyList<double> Sizes = [3, 2, 4];
+
     private const int Margin = 24;
+    /// <summary>Keeps a whole 4K screen from taking hundreds of megabytes. A smaller area is not affected.</summary>
+    private const double MostPixels = 32_000_000;
 
     /// <summary>
     /// Returns the picture enlarged, or shrunk if it has to be, with a margin in the colour of its corner.
     /// Pixels are premultiplied BGRA, and see-through parts become white.
     /// </summary>
-    public static (byte[] Pixels, int Width, int Height) Prepare(byte[] source, int width, int height, int longestSide)
+    public static (byte[] Pixels, int Width, int Height) Prepare(byte[] source, int width, int height, int longestSide, double enlarge)
     {
-        var scale = Math.Min(Enlarge, (longestSide - 2.0 * Margin) / Math.Max(width, height));
+        var scale = Math.Min(Math.Min(enlarge, Math.Sqrt(MostPixels / ((double)width * height))), (longestSide - 2.0 * Margin) / Math.Max(width, height));
         int innerWidth = Math.Max(1, (int)(width * scale)), innerHeight = Math.Max(1, (int)(height * scale));
         int fullWidth = innerWidth + 2 * Margin, fullHeight = innerHeight + 2 * Margin;
         var result = new byte[fullWidth * fullHeight * Mosaic.BytesPerPixel];

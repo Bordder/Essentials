@@ -153,7 +153,7 @@ public class TextPictureTests
     public void Doubles_the_picture_and_adds_a_margin_in_the_corner_colour()
     {
         byte[] source = [10, 20, 30, 255, 200, 200, 200, 255];
-        var (pixels, width, height) = TextPicture.Prepare(source, 2, 1, 10000);
+        var (pixels, width, height) = TextPicture.Prepare(source, 2, 1, 10000, 2);
         Assert.Equal((4 + 48, 2 + 48), (width, height));
         Assert.Equal(new byte[] { 10, 20, 30, 255 }, pixels[..4]);
         Assert.Equal(new byte[] { 10, 20, 30, 255 }, pixels[^4..]);
@@ -161,12 +161,19 @@ public class TextPictureTests
         Assert.Equal(new byte[] { 200, 200, 200, 255 }, pixels[lastInside..(lastInside + 4)]);
     }
 
+    [Fact]
+    public void A_whole_4K_screen_stays_a_sensible_size()
+    {
+        var ready = TextPicture.Prepare(new byte[3840 * 2160 * 4], 3840, 2160, 10000, 3);
+        Assert.InRange((long)ready.Width * ready.Height, 31_000_000, 33_000_000);
+    }
+
     [Theory]
     [InlineData(5120, 20)]
     [InlineData(20, 5120)]
     public void Never_goes_over_the_reader_s_limit(int width, int height)
     {
-        var ready = TextPicture.Prepare(new byte[width * height * 4], width, height, 2600);
+        var ready = TextPicture.Prepare(new byte[width * height * 4], width, height, 2600, 3);
         Assert.True(Math.Max(ready.Width, ready.Height) <= 2600);
         // See-through turns white.
         Assert.Equal(255, ready.Pixels[0]);
