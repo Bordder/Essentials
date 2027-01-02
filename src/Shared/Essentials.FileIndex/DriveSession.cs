@@ -9,6 +9,7 @@ public enum DriveState { Starting, Scanning, Ready, Offline }
 public sealed class DriveSession : IAsyncDisposable
 {
     private const int MostWaiting = 200_000;
+    private const long MostDiscarded = 32L << 20;
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(400);
     private static readonly TimeSpan PositionEvery = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan SaveEvery = TimeSpan.FromHours(1);
@@ -34,6 +35,8 @@ public sealed class DriveSession : IAsyncDisposable
     private int _savedVersion = -1;
     private bool _saveSoon;
     private bool _restartWatching;
+    private bool _releaseSoon;
+    private long _released;
 
     // A saved index says "correct up to here". _candidate becomes _safe once everything before it was applied.
     private JournalPosition _safe, _candidate, _replacementPosition;
@@ -143,6 +146,7 @@ public sealed class DriveSession : IAsyncDisposable
                         positionAt = now;
                     }
                     if ((_saveSoon || now - savedAt > SaveEvery) && State == DriveState.Ready) { Save(); savedAt = now; }
+                    ReleaseMemory();
                 }
                 catch (Exception error) when (error is not OperationCanceledException)
                 {
@@ -188,7 +192,7 @@ public sealed class DriveSession : IAsyncDisposable
             foreach (var folder in _exclusions.Folders) replacement.Remove(replacement.Find(folder));
             replacement.Sweep();
             Index = replacement;
-            _saveSoon = true;
+            _saveSoon = _releaseSoon = true;
             _lastScan = DateTime.UtcNow;
             SetState(DriveState.Ready);
         }
@@ -237,7 +241,7 @@ public sealed class DriveSession : IAsyncDisposable
         index.Trim();
         Index = index;
         _safe = _candidate = position;
-        _saveSoon = true;
+        _saveSoon = _releaseSoon = true;
         _lastScan = DateTime.UtcNow;
         SetState(DriveState.Ready);
         return true;
@@ -256,6 +260,20 @@ public sealed class DriveSession : IAsyncDisposable
         }
         else if (DateTime.UtcNow - _lastScan > RescanGap) Scan(stop);
         else lock (_gate) _missedChanges = true; // a very busy drive: try again later instead of scanning non-stop
+    }
+
+    /// <summary>
+    /// Scanning and growing leave large arrays behind. .NET holds on to that memory long after it is free, and an
+    /// ordinary collection does not change that: after a scan of a full drive the app kept about four times what
+    /// the index needs. Only an aggressive collection gives it back. It pauses the app, so it runs only when a lot is waiting.
+    /// </summary>
+    private void ReleaseMemory()
+    {
+        if (State != DriveState.Ready || Index is not { } index) return;
+        if (!_releaseSoon && index.Discarded - _released < MostDiscarded) return;
+        _releaseSoon = false;
+        _released = index.Discarded;
+        GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
     }
 
     private void SetState(DriveState state)

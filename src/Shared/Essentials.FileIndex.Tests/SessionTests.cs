@@ -137,6 +137,24 @@ public sealed class SessionTests : IDisposable
     }
 
     [Fact]
+    public async Task Gives_the_memory_of_a_scan_back_to_Windows()
+    {
+        var service = Service();
+        await Matches(service, "first scan");
+        var session = service.Sessions[0];
+        session.BeginReplace();
+        var fast = new VolumeIndex(_disk.Path);
+        for (var i = 0; i < 400_000; i++) fast.Add(0, $"a file with quite a long name {i}.txt", 1, 1, EntryFlags.None);
+        fast.Trim();
+        var before = GC.GetGCMemoryInfo(GCKind.FullBlocking).Index;
+        session.EndReplace(fast);
+        // .NET keeps freed memory for itself after an ordinary collection, so look at what it holds, not at what is in use.
+        await Until(() => GC.GetGCMemoryInfo(GCKind.FullBlocking) is var memory && memory.Index > before && memory.TotalCommittedBytes - memory.HeapSizeBytes < 30 << 20, "the memory");
+        GC.KeepAlive(fast);
+        service.Stop(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
     public async Task Goes_on_the_normal_way_when_the_fast_reader_fails()
     {
         _disk.Write("a.txt");

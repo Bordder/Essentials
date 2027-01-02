@@ -54,9 +54,11 @@ public sealed class VolumeIndex
     // Open addressing table from (parent, name) to entry. 0 is a free slot because entry 0 is never looked up.
     private int[] _slots;
     private int _slotsUsed;
+    private bool _complete;
 
     public VolumeIndex(string root) : this(root, 1024, 16 * 1024)
     {
+        _slots = new int[TableSize(1024)];
         AppendRaw(-1, root.AsSpan().TrimEnd(Path.DirectorySeparatorChar), 0, 0, (byte)EntryFlags.Folder);
     }
 
@@ -70,7 +72,7 @@ public sealed class VolumeIndex
         _modified = new uint[entries];
         _flags = new byte[entries];
         _names = new char[characters];
-        _slots = new int[TableSize(entries)];
+        _slots = [];
     }
 
     /// <summary>Ends with a separator, such as "C:\".</summary>
@@ -80,6 +82,9 @@ public sealed class VolumeIndex
 
     /// <summary>Files and folders, without the drive itself. Exact after <see cref="Sweep"/>.</summary>
     public int Count => _used - 1 - _deleted;
+
+    /// <summary>Roughly how many bytes of outgrown arrays this index has left for .NET to clean up. It only goes up.</summary>
+    internal long Discarded { get; private set; }
 
     /// <summary>Goes up with every change, so a view knows when to search again.</summary>
     public int Version { get; private set; }
@@ -298,7 +303,7 @@ public sealed class VolumeIndex
     private int AppendRaw(int parent, ReadOnlySpan<char> name, long size, uint modified, byte flags)
     {
         if (_used == _parents.Length) Resize(Grown(_used));
-        if (_namesUsed + name.Length > _names.Length) Array.Resize(ref _names, Math.Max(Grown(_names.Length), checked(_namesUsed + name.Length)));
+        if (_namesUsed + name.Length > _names.Length) ResizeNames(Math.Max(Grown(_names.Length), checked(_namesUsed + name.Length)));
         var entry = _used++;
         _parents[entry] = parent;
         _nameStarts[entry] = _namesUsed;
@@ -311,13 +316,19 @@ public sealed class VolumeIndex
         return entry;
     }
 
-    /// <summary>A large index grows in small steps, because doubling it for one new file would cost hundreds of megabytes.</summary>
-    private static int Grown(int length) => (int)Math.Min(Array.MaxLength, length < 1 << 17 ? length * 2L : length + length / 8L);
+    /// <summary>
+    /// A complete index grows in small steps, because doubling a large one for one new file would cost a hundred megabytes.
+    /// During a scan many more files are coming, and small steps would copy and throw away everything many times over.
+    /// </summary>
+    private int Grown(int length) => (int)Math.Min(Array.MaxLength, length < 1 << 17 ? length * 2L : length + length / (_complete ? 8L : 2L));
 
     private static int WithRoom(int length) => (int)Math.Min(Array.MaxLength, length + length / 16L);
 
     private void Resize(int entries)
     {
+        const int bytesEach = 4 + 4 + 1 + 8 + 4 + 1;
+        if (entries == _parents.Length) return;
+        Discarded += (long)_parents.Length * bytesEach;
         Array.Resize(ref _parents, entries);
         Array.Resize(ref _nameStarts, entries);
         Array.Resize(ref _nameLengths, entries);
@@ -326,9 +337,17 @@ public sealed class VolumeIndex
         Array.Resize(ref _flags, entries);
     }
 
+    private void ResizeNames(int characters)
+    {
+        if (characters == _names.Length) return;
+        Discarded += _names.Length * (long)sizeof(char);
+        Array.Resize(ref _names, characters);
+    }
+
     private void Compact()
     {
         var map = new int[_used];
+        Discarded += _used * (long)sizeof(int);
         var kept = 0;
         var names = 0;
         for (var entry = 0; entry < _used; entry++)
@@ -355,14 +374,15 @@ public sealed class VolumeIndex
         Version++;
     }
 
-    /// <summary>Gives back the spare room left by growing.</summary>
+    /// <summary>Call when a scan is done. It drops the spare room left by growing.</summary>
     public void Trim()
     {
         Lock.EnterWriteLock();
         try
         {
             Resize(Math.Max(WithRoom(_used), 1024));
-            Array.Resize(ref _names, Math.Max(WithRoom(_namesUsed), 16 * 1024));
+            ResizeNames(Math.Max(WithRoom(_namesUsed), 16 * 1024));
+            _complete = true;
         }
         finally { Lock.ExitWriteLock(); }
     }
@@ -396,7 +416,13 @@ public sealed class VolumeIndex
 
     private void RebuildTable()
     {
-        _slots = new int[TableSize(Math.Max(1024, _used - _deleted + 1))];
+        var size = TableSize(Math.Max(1024, _used - _deleted + 1));
+        if (_slots.Length == size) Array.Clear(_slots);
+        else
+        {
+            Discarded += _slots.Length * (long)sizeof(int);
+            _slots = new int[size];
+        }
         _slotsUsed = 0;
         for (var entry = 1; entry < _used; entry++)
             if ((_flags[entry] & (byte)EntryFlags.Deleted) == 0) InsertRaw(entry);
@@ -468,7 +494,7 @@ public sealed class VolumeIndex
 
         var root = new byte[rootLength];
         Read(root);
-        var index = new VolumeIndex(Encoding.UTF8.GetString(root), Math.Max(WithRoom(used), 1024), Math.Max(WithRoom(characters), 1024)) { _used = used, _namesUsed = characters };
+        var index = new VolumeIndex(Encoding.UTF8.GetString(root), Math.Max(WithRoom(used), 1024), Math.Max(WithRoom(characters), 1024)) { _used = used, _namesUsed = characters, _complete = true };
         Read(MemoryMarshal.AsBytes(index._parents.AsSpan(0, used)));
         Read(index._nameLengths.AsSpan(0, used));
         Read(MemoryMarshal.AsBytes(index._sizes.AsSpan(0, used)));
