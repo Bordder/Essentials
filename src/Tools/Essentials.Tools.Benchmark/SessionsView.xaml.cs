@@ -76,7 +76,7 @@ public partial class SessionsView : UserControl
     private void ShowStatus()
     {
         var settings = _tool.Settings;
-        var allowed = TelemetryService.Shared.HasPermission;
+        var allowed = TelemetryService.Shared.HelperIsRunning;
         Card.IsEnabled = WithAntiCheat.IsEnabled = AskAtStart.IsEnabled = settings.AfterGames;
         // Windows would ask over the game.
         AllowButton.Visibility = settings.AfterGames && !allowed && _tool.Tracker.Now.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

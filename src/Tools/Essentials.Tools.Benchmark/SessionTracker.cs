@@ -56,7 +56,7 @@ public sealed class SessionTracker
         if (_playing.ContainsKey(game.ProcessId)) return;
         _playing[game.ProcessId] = new Playing(game, new SessionRecorder(game.Key, game.Name, DateTime.Now)
         {
-            FpsMissing = _telemetry.HasPermission ? FpsMissing.NoFrames : FpsMissing.NoPermission,
+            FpsMissing = _telemetry.HelperIsRunning ? FpsMissing.NoFrames : FpsMissing.NoPermission,
         });
         if (_playing.Count == 1)
         {
@@ -121,7 +121,7 @@ public sealed class SessionTracker
         }
         if (playing.Listener is null)
         {
-            if (!_telemetry.HasPermission) return;
+            if (!_telemetry.HelperIsRunning) return;
             _frames ??= _telemetry.UseFrames();
             playing.Listener = _telemetry.Frames.Listen(playing.Game.ProcessId, playing.Recorder.AddFrames);
         }
@@ -163,7 +163,7 @@ public sealed class FramePermission
 
     public void Ask()
     {
-        if (_use is not null || _telemetry.HasPermission) return;
+        if (_use is not null || _telemetry.HelperIsRunning) return;
         Problem = null;
         _use = _telemetry.UseFrames();
         _telemetry.Changed += Look;
