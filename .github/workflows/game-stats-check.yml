@@ -1,0 +1,25 @@
+name: Check game stats on Windows
+on:
+  push:
+    branches: [game-stats-windows-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [fps, nothing, anticheat]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build check/game -c Release -o out/game --nologo -v quiet
+      - run: dotnet build src/Essentials.App -c Release -o out/app --nologo -v quiet
+      - shell: pwsh
+        run: ./check/run.ps1 ${{ matrix.case }}
