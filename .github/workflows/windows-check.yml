@@ -1,0 +1,33 @@
+name: Check File Search memory on Windows
+on:
+  push:
+    branches: [beta7-windows-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { code: main, mode: normal }
+          - { code: beta7-windows-check, mode: normal }
+          - { code: beta7-windows-check, mode: fast }
+    name: ${{ matrix.code }} ${{ matrix.mode }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.code }}
+          path: code
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish code/src/Essentials.App -c Release -r win-x64 --self-contained -o out/app --nologo -v quiet
+      - shell: pwsh
+        run: ./check/check.ps1 ${{ matrix.mode }}
