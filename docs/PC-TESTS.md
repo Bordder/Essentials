@@ -50,6 +50,10 @@ every anti-cheat reacts.
 - **Hardware Monitor:** look at the graphics card readings. Fans, voltages and processor temperature need the PawnIO
   driver, which you install yourself. Only turn them on when you are not playing online.
 - **Benchmark:** record the same part of a game twice. The two results should be close.
+- **Stats after each game:** in Benchmark, open After each game and press Allow FPS. Play an offline game for over two minutes,
+  switch to the desktop and back once, then quit. A card should appear in the corner within a few seconds. Does its average
+  FPS fit what the game's own counter showed, and is the time on the desktop left out? Then play without pressing Allow
+  FPS: Windows must not ask for permission during the game.
 - **Taskbar & Start:** change one thing at a time, then use Put everything back. "Extra clear taskbar" is an experiment
   and may do nothing on Windows 11.
 - **Volume Mixer:** send one app to another device, and unplug a device while sound is playing.

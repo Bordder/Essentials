@@ -2,8 +2,6 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Shapes;
 using Essentials.Telemetry;
 using Essentials.Telemetry.Windows;
 using Microsoft.Win32;
@@ -149,83 +147,10 @@ public partial class BenchmarkView : UserControl
 
     private void BuildTable(BenchmarkRun[] runs)
     {
-        Table.Children.Clear();
-        Table.RowDefinitions.Clear();
-        Table.ColumnDefinitions.Clear();
-        Table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
-        foreach (var _ in runs) Table.ColumnDefinitions.Add(new ColumnDefinition());
-
-        Row();
-        for (var i = 0; i < runs.Length; i++)
-        {
-            var head = new StackPanel();
-            var key = new StackPanel { Orientation = Orientation.Horizontal };
-            if (runs.Length > 1) key.Children.Add(new Rectangle { Width = 12, Height = 4, RadiusX = 2, RadiusY = 2, Fill = Chart.SeriesBrush(i), Margin = new Thickness(0, 2, 7, 0) });
-            key.Children.Add(Text(NameOf(runs[i]), "BodyText", bold: true));
-            head.Children.Add(key);
-            head.Children.Add(Text($"{runs[i].Game}, {runs[i].Stats()?.Seconds:0} s", "MutedText", 12));
-            Place(head, i + 1);
-        }
-        foreach (var row in RunComparison.Of(runs))
-        {
-            Row();
-            Place(Text(row.Name, "MutedText"), 0);
-            for (var i = 0; i < runs.Length; i++)
-            {
-                var cell = new WrapPanel();
-                cell.Children.Add(Text(row.Values[i]?.ToString(row.Format, CultureInfo.InvariantCulture) ?? "–", "BodyText", bold: true));
-                if (row.Changes[i] is { } change)
-                {
-                    // Words as well as a sign, because for some rows less is better.
-                    var meaning = row.Meaning(i) switch { ChangeMeaning.Better => "better", ChangeMeaning.Worse => "worse", _ => "same" };
-                    cell.Children.Add(Text($"  {change.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture)}% {meaning}", "MutedText", 12.5));
-                }
-                Place(cell, i + 1);
-            }
-        }
-        Hardware("Graphics", h => Join((h.GpuLoad, "0'%'"), (h.GpuTemperature, "0 °C"), (h.GpuPower, "0 W")));
-        Hardware("Processor", h => Join((h.CpuLoad, "0'%'"), (h.CpuTemperature, "0 °C"), (h.CpuPower, "0 W")));
-
-        void Hardware(string name, Func<KeyFigures, string> text)
-        {
-            if (runs.All(r => text(r.Hardware).Length == 0)) return;
-            Row();
-            Place(Text(name, "MutedText"), 0);
-            for (var i = 0; i < runs.Length; i++) Place(Text(text(runs[i].Hardware), "BodyText"), i + 1);
-        }
-
-        static string Join(params (double? Value, string Format)[] parts) =>
-            string.Join(", ", parts.Where(p => p.Value is not null).Select(p => p.Value!.Value.ToString(p.Format, CultureInfo.InvariantCulture)));
-
-        void Row()
-        {
-            if (Table.RowDefinitions.Count > 0)
-            {
-                var line = new Border { Height = 1, VerticalAlignment = VerticalAlignment.Bottom };
-                line.SetResourceReference(Border.BackgroundProperty, "LineBrush");
-                Grid.SetColumnSpan(line, runs.Length + 1);
-                Grid.SetRow(line, Table.RowDefinitions.Count - 1);
-                Table.Children.Add(line);
-            }
-            Table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        }
-
-        void Place(FrameworkElement element, int column)
-        {
-            element.Margin = new Thickness(0, 5, 8, 6);
-            Grid.SetColumn(element, column);
-            Grid.SetRow(element, Table.RowDefinitions.Count - 1);
-            Table.Children.Add(element);
-        }
-
-        static TextBlock Text(string text, string style, double? size = null, bool bold = false)
-        {
-            var block = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
-            block.SetResourceReference(StyleProperty, style);
-            if (size is { } s) block.FontSize = s;
-            if (bold) block.FontWeight = FontWeights.SemiBold;
-            return block;
-        }
+        var table = new ResultTable(Table, runs.Length);
+        table.Heads([.. runs.Select(r => (NameOf(r), $"{r.Game}, {r.Stats()?.Seconds:0} s"))], Chart.SeriesBrush);
+        foreach (var row in RunComparison.Of(runs)) table.Add(row);
+        table.AddHardware([.. runs.Select(r => r.Hardware)]);
     }
 
     private static double[] Seconds(double[] frameMs)
@@ -251,7 +176,7 @@ public partial class BenchmarkView : UserControl
     private void OnExportClick(object sender, RoutedEventArgs e)
     {
         if (Selected is not [var run]) return;
-        var name = string.Concat($"{run.Game} {run.Label} {run.Started:yyyy-MM-dd HH.mm}".Split(System.IO.Path.GetInvalidFileNameChars()));
+        var name = string.Concat($"{run.Game} {run.Label} {run.Started:yyyy-MM-dd HH.mm}".Split(Path.GetInvalidFileNameChars()));
         var dialog = new SaveFileDialog { FileName = name, DefaultExt = ".csv", Filter = "CSV for spreadsheets|*.csv" };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         Try("save the file", () =>

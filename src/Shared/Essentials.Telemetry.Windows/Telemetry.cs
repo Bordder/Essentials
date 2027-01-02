@@ -46,6 +46,9 @@ public sealed class TelemetryService
     public FeatureState FrameState { get; private set; }
     public string? FrameProblem { get; private set; }
 
+    /// <summary>The person has already said yes, so <see cref="UseFrames"/> won't make Windows ask in the middle of a game.</summary>
+    public bool HasPermission => _helper is not null;
+
     public FeatureState DriverState { get; private set; }
     public string? DriverProblem { get; private set; }
 

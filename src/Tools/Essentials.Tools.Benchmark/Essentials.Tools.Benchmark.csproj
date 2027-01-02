@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Essentials.Core\Essentials.Core.csproj" />
+    <ProjectReference Include="..\..\Shared\Essentials.Games\Essentials.Games.csproj" />
     <ProjectReference Include="..\..\Shared\Essentials.Telemetry.Windows\Essentials.Telemetry.Windows.csproj" />
   </ItemGroup>
 </Project>

@@ -3,10 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:live="clr-namespace:Essentials.Telemetry.Windows;assembly=Essentials.Telemetry.Windows">
     <UserControl.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="TickList.xaml" /></ResourceDictionary.MergedDictionaries>
         <Style x:Key="FieldName" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="Margin" Value="0,0,0,3" />
         </Style>
+        </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /></Grid.RowDefinitions>
@@ -48,38 +51,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="236" /><ColumnDefinition Width="18" /><ColumnDefinition /></Grid.ColumnDefinitions>
             <DockPanel>
                 <TextBlock x:Name="ListHint" DockPanel.Dock="Top" Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="17" Margin="0,0,0,6" />
-                <ListBox x:Name="RunList" Background="Transparent" BorderThickness="0" SelectionMode="Multiple" SelectionChanged="OnRunsSelected" HorizontalContentAlignment="Stretch"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Saved runs">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Row" CornerRadius="6" Background="Transparent" Padding="10,7" Margin="0,0,4,2">
-                                            <DockPanel>
-                                                <CheckBox IsChecked="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}}" MinWidth="0" Focusable="False" IsHitTestVisible="False" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                                <ContentPresenter />
-                                            </DockPanel>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource RaisedBrush}" /></Trigger>
-                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource RaisedBrush}" /></Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel>
-                                <TextBlock Text="{Binding Title}" Style="{StaticResource BodyText}" FontWeight="SemiBold" LineHeight="18" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource MutedText}" FontSize="12" LineHeight="16" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                <ListBox x:Name="RunList" Style="{StaticResource TickList}" SelectionChanged="OnRunsSelected" AutomationProperties.Name="Saved runs" />
             </DockPanel>
 
             <TextBlock x:Name="Empty" Grid.Column="2" Style="{StaticResource MutedText}" VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="360" />

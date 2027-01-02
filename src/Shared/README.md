@@ -16,6 +16,10 @@ Vulkan and OpenGL). Processor temperature, fans and voltages need the helper and
 The helper is started on a click or shortcut, stays until the app exits so Windows asks once, and accepts two on/off switches over a
 pipe limited to the current user. Both sides check the other's process id.
 
+Benchmark also records every game from start to quit (`GameSessions.cs` and `SessionTracker`). `Essentials.Games` says when a
+game starts and quits. That recording never starts the helper by itself: Windows' question would throw the person out of a
+fullscreen game. It uses frame times only when the person has already said yes, and drops them beside a known anti-cheat.
+
 ## Not negotiable
 
 - Never open a game process. Use process names and window calls only. `Process.MainModule` and similar open the process.

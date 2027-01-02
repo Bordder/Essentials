@@ -44,12 +44,12 @@ public static class ToolCatalog
             "sensors rpm watts volts temps diagnose"),
 
         new("benchmark", "Benchmark",
-            "Record a game run and compare it with your last settings.",
-            ["Average FPS, 1% and 0.1% lows", "Frametime graph for each run", "Compare runs side by side", "Label runs with the settings you used"],
-            "Administrator permission to read frame times, shared with Game Overlay.",
-            "Two runs only compare fairly if you play the same section. The tool can flag noisy runs but cannot fix them.",
+            "Get stats after every game, or record a test run, and see if a settings change helped.",
+            ["Average FPS, worst stutters and highest temperatures after each game", "Short test runs with 1% and 0.1% lows and a frametime graph", "Compare runs side by side", "Label runs with the settings you used"],
+            "Administrator permission to read frame times, shared with Game Overlay. Without it you still get temperatures after each game. Processor temperature needs the extra sensors in Hardware Monitor.",
+            "Two runs only compare fairly if you play the same section. Whole sessions differ more, so small differences between them mean nothing. FPS is left out beside a known anti-cheat unless you allow it.",
             "M12 6A7.5 7.5 0 1 1 12 21A7.5 7.5 0 1 1 12 6Z M12 13.5V9.5 M9.5 3H14.5 M12 3V6 M18 6.5L19.5 8",
-            "fps compare test performance lows"),
+            "fps compare test performance lows stats session summary stutter temperature history"),
 
         new("window-manager", "Window Manager",
             "Put every window exactly where you want it, at the size you want.",
