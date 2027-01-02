@@ -1,6 +1,6 @@
 namespace Essentials.Tools.Screenshots;
 
-/// <summary>Words the reader found side by side, and where they are in the picture it was given.</summary>
+/// <summary>Words the reader found side by side, and where they are in the picture.</summary>
 public sealed record TextLine(IReadOnlyList<string> Words, double X, double Y, double Width, double Height)
 {
     public double Right => X + Width;
@@ -33,6 +33,26 @@ public static class TextRows
             ? [.. rows.Select(r => r.OrderBy(l => l.X).ToArray())]
             : [.. lines.Select(l => new[] { l })];
     }
+
+    /// <summary>
+    /// Adds the lines of a second look that the first one skipped, each after the nearest line above it.
+    /// Where both saw something, the first look stands.
+    /// </summary>
+    public static IReadOnlyList<TextLine> AddSkipped(IReadOnlyList<TextLine> first, IReadOnlyList<TextLine> second)
+    {
+        var all = first.ToList();
+        foreach (var line in second)
+        {
+            if (all.Any(l => Overlap(l, line))) continue;
+            var above = all.FindLastIndex(l => l.Middle < line.Middle && l.X < line.Right && line.X < l.Right);
+            var place = above >= 0 ? above + 1 : all.FindIndex(l => l.Middle > line.Middle);
+            all.Insert(place < 0 ? all.Count : place, line);
+        }
+        return all;
+    }
+
+    private static bool Overlap(TextLine a, TextLine b) =>
+        a.X < b.Right && b.X < a.Right && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
 
     private static bool SameRow(List<TextLine> row, TextLine line) => row.All(other =>
         Math.Abs(other.Middle - line.Middle) < Math.Min(other.Height, line.Height) / 2
