@@ -19,7 +19,7 @@ internal sealed class ResultTable
         grid.Children.Clear();
         grid.RowDefinitions.Clear();
         grid.ColumnDefinitions.Clear();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(124) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(136) });
         for (var i = 0; i < columns; i++) grid.ColumnDefinitions.Add(new ColumnDefinition());
     }
 

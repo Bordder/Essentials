@@ -39,6 +39,10 @@
             <ScrollViewer x:Name="Result" Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel Margin="0,0,14,0">
                     <Grid x:Name="Table" />
+                    <StackPanel Margin="0,14,0,0">
+                        <TextBlock x:Name="LabelTitle" Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,0,0,3" />
+                        <TextBox x:Name="LabelBox" MaxLength="60" ToolTip="For example: shadows low, DLSS on. It names this session in comparisons." AutomationProperties.Name="What did you change?" />
+                    </StackPanel>
                     <StackPanel x:Name="ChartPart">
                         <DockPanel Margin="0,18,0,4">
                             <TextBlock Text="Higher is better" DockPanel.Dock="Right" Style="{StaticResource MutedText}" FontSize="12.5" />
@@ -47,10 +51,6 @@
                         <live:LineChart x:Name="Chart" Height="190" FromZero="True" LeastRange="30" />
                     </StackPanel>
                     <StackPanel x:Name="Notes" Margin="0,12,0,0" />
-                    <StackPanel x:Name="LabelPart" Margin="0,8,0,0">
-                        <TextBlock Text="What did you change?" Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,0,0,3" />
-                        <TextBox x:Name="LabelBox" MaxLength="60" ToolTip="For example: shadows low, DLSS on. It names this session in comparisons." AutomationProperties.Name="What did you change?" />
-                    </StackPanel>
                     <Button Content="Delete" Style="{StaticResource PlainButton}" Padding="12,7" Margin="0,12,0,8" HorizontalAlignment="Left" Click="OnDeleteClick" />
                 </StackPanel>
             </ScrollViewer>

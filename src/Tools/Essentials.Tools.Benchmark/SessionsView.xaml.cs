@@ -167,6 +167,7 @@ public partial class SessionsView : UserControl
         // The newest ticked session is the one a change was just made for.
         _labelled = sessions[^1];
         LabelBox.Text = _labelled.Label;
+        LabelTitle.Text = sessions.Length > 1 ? "What did you change for the newest one?" : "What did you change?";
 
         void Note(string text)
         {
