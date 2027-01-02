@@ -33,7 +33,6 @@ public sealed class DriveSession : IAsyncDisposable
     private Task _loop = Task.CompletedTask;
     private int _savedVersion = -1;
     private bool _saveSoon;
-    private bool _scanned;
     private bool _restartWatching;
 
     // A saved index says "correct up to here". _candidate becomes _safe once everything before it was applied.
@@ -144,13 +143,6 @@ public sealed class DriveSession : IAsyncDisposable
                         positionAt = now;
                     }
                     if ((_saveSoon || now - savedAt > SaveEvery) && State == DriveState.Ready) { Save(); savedAt = now; }
-                    if (_scanned)
-                    {
-                        // A scan leaves hundreds of megabytes of large arrays behind, which .NET would keep for hours in an
-                        // app that then sits idle. This frees them without stopping the other threads.
-                        _scanned = false;
-                        GC.Collect(2, GCCollectionMode.Forced, blocking: false);
-                    }
                 }
                 catch (Exception error) when (error is not OperationCanceledException)
                 {
@@ -196,7 +188,7 @@ public sealed class DriveSession : IAsyncDisposable
             foreach (var folder in _exclusions.Folders) replacement.Remove(replacement.Find(folder));
             replacement.Sweep();
             Index = replacement;
-            _saveSoon = _scanned = true;
+            _saveSoon = true;
             _lastScan = DateTime.UtcNow;
             SetState(DriveState.Ready);
         }
@@ -245,7 +237,7 @@ public sealed class DriveSession : IAsyncDisposable
         index.Trim();
         Index = index;
         _safe = _candidate = position;
-        _saveSoon = _scanned = true;
+        _saveSoon = true;
         _lastScan = DateTime.UtcNow;
         SetState(DriveState.Ready);
         return true;
