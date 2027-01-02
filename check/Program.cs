@@ -32,7 +32,6 @@ static class P
     static void Main(string[] args)
     {
         if (args.Length > 0) { EndToEnd(args[0]); return; }
-        Sweep.Run();
         Console.WriteLine("Languages: " + string.Join(", ", WindowsTextReader.Languages()) + " max " + OcrEngine.MaxImageDimension);
         var para = "The quick brown fox jumps over the lazy dog.\nOpen Settings, then choose Display (2 screens).\nTotal: $1,249.50 on 02/01/2027 at 14:35\nhttps://github.com/alfbaggers/Essentials";
         var table = new[] { ("Name", "Size", "Date"), ("report.pdf", "120 KB", "Monday"), ("holiday.png", "3 MB", "Friday") };
@@ -94,6 +93,16 @@ static class P
         Console.WriteLine("Clipboard now: " + Clipboard.GetText());
         // Cancel with the keyboard: the clipboard must stay.
         Press(0x11, 0x12, 0x54); Wait(1500); Press(0x1B); Wait(1000); Snap(Path.Combine(folder, "cancelled.png"));
+        // An empty part: the clipboard must stay as well.
+        SetCursorPos(300, 230); Press(0x11, 0x12, 0x54); Wait(1500); mouse_event(2, 0, 0, 0, 0); Wait(100);
+        for (var i = 1; i <= 5; i++) { SetCursorPos(300 + i * 30, 230 + i * 12); mouse_event(1, 0, 0, 0, 0); Wait(40); }
+        mouse_event(4, 0, 0, 0, 0); Wait(2500); Snap(Path.Combine(folder, "cancelled.png"));
+        Console.WriteLine("After empty: " + Clipboard.GetText());
+        // The editor's own shortcut, on a picture of the same text.
+        Press(0x10, 0x2C); Wait(1500); SetCursorPos(105, 105); Wait(100); mouse_event(2, 0, 0, 0, 0); Wait(100);
+        for (var i = 1; i <= 10; i++) { SetCursorPos(105 + i * 40, 105 + i * 5); mouse_event(1, 0, 0, 0, 0); Wait(40); }
+        mouse_event(4, 0, 0, 0, 0); Wait(2500); w.Topmost = false; Press(0x11, 0x54); Wait(2500); Snap(Path.Combine(folder, "done.png"));
+        Console.WriteLine("From editor: " + Clipboard.GetText());
         Console.WriteLine("After Esc: " + Clipboard.GetText());
     }
 }

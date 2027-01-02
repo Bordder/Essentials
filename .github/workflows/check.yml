@@ -29,7 +29,7 @@ jobs:
       - shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
-          foreach ($n in 'drag','done') {
+          foreach ($n in 'cancelled','done') {
             $i = [Drawing.Image]::FromFile((Resolve-Path "shots/$n.png").Path)
             $b = New-Object Drawing.Bitmap $i, 800, ([int](800 * $i.Height / $i.Width))
             $m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
