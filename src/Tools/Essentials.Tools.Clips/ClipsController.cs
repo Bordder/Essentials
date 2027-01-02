@@ -160,7 +160,7 @@ public sealed class ClipsController : IDisposable
         return screen ?? screens[Math.Clamp(Settings.Screen, 0, screens.Count - 1)];
     }
 
-    private async Task OpenRecorder(bool replay)
+    private async Task OpenRecorder(bool replay, bool quiet = false)
     {
         await Task.Run(() => Ffmpeg.Load());
         var target = Target = CurrentTarget();
@@ -168,7 +168,8 @@ public sealed class ClipsController : IDisposable
         var oneApp = Settings.Computer == ComputerSound.OnlyThisWindow && !target.IsScreen;
         _computerInput = Settings.Computer == ComputerSound.Off ? null
             : new SoundInput(oneApp ? SoundInputKind.OneApp : SoundInputKind.Everything, null, target.ProcessId, m => Log(m));
-        var recorder = new Recorder(new RecorderOptions
+        Recorder? recorder = null;
+        recorder = new Recorder(new RecorderOptions
         {
             Capture = Environment.GetEnvironmentVariable("ESSENTIALS_CLIPS_CAPTURE") ?? target.Chain(Settings.Fps, Settings.Cursor, Settings.MaxHeight),
             Video = new VideoSettings(width, height, Settings.Fps, ClipMath.BitRate(width, height, Settings.Fps, Settings.Quality, Settings.Codec)),
@@ -180,7 +181,8 @@ public sealed class ClipsController : IDisposable
             SeparateTracks = Settings.SeparateTracks,
             ReplaySeconds = replay ? Settings.ReplaySeconds : 0,
             ReplayFolder = Path.Combine(_context.DataFolder, "replay"),
-            Log = m => Log(m),
+            // While it keeps failing for the same reason, every try would fill the log with the same lines.
+            Log = m => { if (!quiet || _recorder == recorder) Log(m); },
         });
         recorder.Ended += error => _dispatcher.BeginInvoke(async () => await OnEnded(recorder, error));
         try { await recorder.Start(); }
@@ -272,7 +274,7 @@ public sealed class ClipsController : IDisposable
         if (!on) { await CloseRecorder(); return; }
         if (!quiet) Problem = null;
         await CloseRecorder();
-        await OpenRecorder(replay: true);
+        await OpenRecorder(replay: true, quiet);
         Problem = null;
     }, quiet);
 
@@ -304,8 +306,9 @@ public sealed class ClipsController : IDisposable
 
     public Task SaveReplay() => Exclusive(async () =>
     {
-        if (!IsReplayOn) throw new MediaException(IsReplayWaiting ? "Clipping isn't running right now. It keeps trying by itself. Clips shows the reason."
-            : "Clipping is off, so there is nothing to save yet. Turn on \"Clip the last few seconds\" in Clips first.");
+        // Not an error of its own, because the page already shows the reason and must keep showing it.
+        if (IsReplayWaiting) { ShowNotice("Clipping isn't running right now. It keeps trying by itself. Clips shows the reason.", true); return; }
+        if (!IsReplayOn) throw new MediaException("Clipping is off, so there is nothing to save yet. Turn on \"Clip the last few seconds\" in Clips first.");
         Problem = null;
         Directory.CreateDirectory(Settings.Folder);
         CheckSpace();
