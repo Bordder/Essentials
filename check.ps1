@@ -36,8 +36,8 @@ $o|ConvertTo-Json -Depth 50|Set-Content "$PWD\other.json"
 Set-Content "$PWD\bad.json" '{"hello":1}'
 Click 'Restore a backup'; TypeFile "$PWD\bad.json"; Shot refused
 Click 'Restore a backup'; TypeFile "$PWD\other.json"; Shot question
-Click 'OK'; Start-Sleep 9; Shot restored; State 'restored'
-Click 'Undo the restore'; Shot undoquestion; Click 'OK'; Start-Sleep 9; Shot undone; State 'undone'
+[Windows.Forms.SendKeys]::SendWait('{LEFT}{ENTER}'); Start-Sleep 9; Shot restored; State 'restored'
+Click 'Undo the restore'; Shot undoquestion; [Windows.Forms.SendKeys]::SendWait('{LEFT}{ENTER}'); Start-Sleep 9; Shot undone; State 'undone'
 "--- log"; Get-Content "$data\essentials.log" -ea 0 | Select -Last 30
 "took $((Get-Date)-$t0)"
 Get-Process Essentials | Stop-Process
