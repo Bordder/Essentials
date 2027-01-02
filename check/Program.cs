@@ -58,7 +58,7 @@ static class P
 
     static void Show(string name, Shot s, string? want)
     {
-        var got = ReadText.Join(Task.Run(() => WindowsTextReader.ReadAsync(s.Pixels, s.Width, s.Height, "")).Result!, false, "\n");
+        var got = ReadText.Join(TextRows.Arrange(Task.Run(() => WindowsTextReader.ReadAsync(s.Pixels, s.Width, s.Height, "")).Result!), false, "\n");
         var plain = Task.Run(async () =>
         {
             using var p = SoftwareBitmap.CreateCopyFromBuffer(s.Pixels.AsBuffer(), BitmapPixelFormat.Bgra8, s.Width, s.Height, BitmapAlphaMode.Premultiplied);
