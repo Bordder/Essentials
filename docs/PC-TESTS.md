@@ -58,6 +58,8 @@ every anti-cheat reacts.
 - **Two screens:** try Screenshots, Window Manager and App Launcher on both.
 - **Update button:** when a newer version is out, a yellow button appears under the menu. Press it. Essentials should close,
   open again as the new version and keep your settings. Try it once while Clips is recording: it should refuse.
+- **Settings backup:** in Settings, save a backup, change a few things in different tools, then restore the file. Is everything
+  back after Essentials restarts? Press Undo the restore and check that your changes return.
 - **Restart the PC:** does File Search still find new files? Does Start with Windows work?
 
 ## Before you delete an unzipped copy

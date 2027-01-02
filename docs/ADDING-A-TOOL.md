@@ -75,6 +75,7 @@ taskbar or screen capture has to be tried on a real Windows PC before you call i
 | --- | --- |
 | A folder for your files | `context.DataFolder` |
 | Saved settings | `context.Settings.Load<MySettings>()` and `Save(settings)` |
+| To be in the settings backup | Nothing, if you use `context.Settings`. Otherwise see below |
 | A system-wide shortcut | `context.Hotkeys.TryRegister(...)`, which returns null when it is taken |
 | A right-click entry in Explorer | `context.ExplorerMenu`, see below |
 | To bring the app forward with your page open | `context.OpenPage()` |
@@ -87,6 +88,17 @@ app shows the message on the tool's page and keeps going.
 
 The view stays alive while the person looks at other tools. It is dropped when they press Close tool, so stop
 timers in its `Unloaded` event and restart them in `Loaded`.
+
+## Settings backup
+
+The backup on the Settings page copies every tool's settings.json as it is, so new settings are in it by themselves.
+Other files are not: recordings, history and caches belong there. Implement `IBackUp` beside `ITool` only when
+
+- something in settings.json means nothing on another PC, such as a device id or what to put back after a game. Name it in `ThisPcOnly`.
+- the person set up something outside settings.json, such as a Windows setting or right-click entries. Return it from
+  `BackUp` and put it back in `Restore`. Undoing a restore uses the same two, so `Restore` must also be able to switch things off.
+
+Paths in the person's own folders are adjusted to the new PC for you. A restore happens while the app starts, before `Start`.
 
 ## Right-click entries and commands from outside
 

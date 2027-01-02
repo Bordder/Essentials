@@ -74,6 +74,23 @@ public sealed class SettingsEngine(IWindowsSettings windows, SettingsStore store
 
     public ChangeResult ApplySetup(Setup setup) => Apply(FromIds(setup.Values, Available), remember: true);
 
+    /// <summary>What Essentials changed, as it is now, for a backup.</summary>
+    public Dictionary<string, int?> ChangedValues()
+    {
+        var values = new Dictionary<string, int?>();
+        foreach (var setting in FromIds(_state.Originals, Available).Keys)
+            values[setting.Id] = TryRead(setting, out var value) is { } problem ? throw new InvalidDataException(problem) : value;
+        return values;
+    }
+
+    /// <summary>Makes exactly these changes. Anything else that Essentials changed goes back to how it was before.</summary>
+    public ChangeResult ApplyChangedValues(Dictionary<string, int?> values)
+    {
+        var wanted = FromIds(_state.Originals, Available);
+        foreach (var (setting, value) in FromIds(values, Available)) wanted[setting] = value;
+        return Apply(wanted, remember: true);
+    }
+
     /// <summary>Keeps every setting as it is now. A setup with the same name is replaced.</summary>
     public string? SaveSetup(string name)
     {

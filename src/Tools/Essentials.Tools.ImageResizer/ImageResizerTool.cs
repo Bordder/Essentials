@@ -1,11 +1,13 @@
 using System.IO;
+using System.Text.Json.Nodes;
 using System.Windows;
 using Essentials.Core;
+using Essentials.Core.Backup;
 using Essentials.ImageResizer;
 
 namespace Essentials.Tools.ImageResizer;
 
-public sealed class ImageResizerTool : ITool, IToolCommands
+public sealed class ImageResizerTool : ITool, IToolCommands, IBackUp
 {
     private const string MenuTitle = "Resize pictures";
 
@@ -52,6 +54,16 @@ public sealed class ImageResizerTool : ITool, IToolCommands
                 MessageBox.Show("Windows didn't allow the right-click menu to be changed.", "Image Resizer", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
+    }
+
+    public JsonNode BackUp() => JsonValue.Create(RightClick);
+
+    public string? Restore(JsonNode saved)
+    {
+        // Set again even when it is on, so that the entries match the restored settings.
+        var wanted = (bool)saved;
+        if (wanted || RightClick) RightClick = wanted;
+        return RightClick == wanted ? null : "The right-click entries of Image Resizer couldn't be changed.";
     }
 
     private ResizerSettings Settings => _settings ??= _context.Settings.Load<ResizerSettings>();

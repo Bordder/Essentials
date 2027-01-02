@@ -1,10 +1,12 @@
+using System.Text.Json.Nodes;
 using System.Windows;
 using Essentials.Core;
+using Essentials.Core.Backup;
 using Essentials.Tools.Archives.Engine;
 
 namespace Essentials.Tools.Archives;
 
-public sealed class ArchivesTool : ITool, IToolCommands
+public sealed class ArchivesTool : ITool, IToolCommands, IBackUp
 {
     private const string ExtractHere = "extract-here", Open = "open", ZipNow = "zip-now", Compress = "compress";
 
@@ -46,6 +48,18 @@ public sealed class ArchivesTool : ITool, IToolCommands
                 _model.Say("Windows didn't allow the right-click menu to be changed.", problem: true);
             }
         }
+    }
+
+    public IReadOnlyList<string> ThisPcOnly => [nameof(ArchivesSettings.Recent)];
+
+    public JsonNode BackUp() => JsonValue.Create(IsInExplorer);
+
+    public string? Restore(JsonNode saved)
+    {
+        // Set again even when it is on, so that the entries match the restored settings.
+        var wanted = (bool)saved;
+        if (wanted || IsInExplorer) IsInExplorer = wanted;
+        return IsInExplorer == wanted ? null : "The right-click entries of Archives couldn't be changed.";
     }
 
     public void Run(string action, IReadOnlyList<string> files)

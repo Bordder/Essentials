@@ -10,6 +10,8 @@ public sealed class ToolHost(string dataRoot, HotkeyService hotkeys, ExplorerMen
 
     private readonly List<(ITool Tool, HotkeyService.ToolHotkeys Hotkeys)> _running = [];
 
+    public IReadOnlyList<ITool> Running => [.. _running.Select(r => r.Tool)];
+
     public void StartAll(IEnumerable<ToolEntry> entries)
     {
         foreach (var entry in entries)

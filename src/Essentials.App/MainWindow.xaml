@@ -254,6 +254,23 @@
                         <TextBlock Text="Opens quietly by the clock when you sign in." Style="{StaticResource MutedText}" Margin="0,2,0,0" />
                         <Button Content="Add desktop shortcut" Style="{StaticResource PlainButton}" HorizontalAlignment="Left" Margin="0,28,0,0" Click="OnAddShortcut" />
                         <TextBlock x:Name="ShortcutNote" Text="Don't move Essentials.exe itself: it needs the files beside it." Style="{StaticResource MutedText}" Margin="0,6,0,0" />
+                        <StackPanel x:Name="BackupArea" Margin="0,30,0,0">
+                            <TextBlock Text="Backup" Style="{StaticResource HeadingText}" />
+                            <TextBlock Style="{StaticResource MutedText}" Margin="0,2,0,0"
+                                       Text="Saves the settings of every tool to one file: shortcuts, window layouts, taskbar changes and the rest. Clips, screenshots, benchmark runs and clipboard history aren't in it." />
+                            <TextBlock Style="{StaticResource MutedText}" Margin="0,6,0,0"
+                                       Text="Before you reinstall Windows, copy the file to a USB stick or the cloud." />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="Save a backup" Style="{StaticResource PlainButton}" Click="OnBackUpClick" />
+                                <Button Content="Restore a backup" Style="{StaticResource PlainButton}" Margin="8,0,0,0" Click="OnRestoreClick" />
+                                <Button Content="Undo the restore" Style="{StaticResource PlainButton}" Margin="8,0,0,0" Click="OnUndoRestoreClick"
+                                        Visibility="{Binding CanUndo, Converter={StaticResource ShowIf}}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Done}" Style="{StaticResource BodyText}" Margin="0,8,0,0"
+                                       Visibility="{Binding HasDone, Converter={StaticResource ShowIf}}" />
+                            <TextBlock Text="{Binding Problem}" Style="{StaticResource BodyText}" Foreground="{DynamicResource ProblemBrush}" Margin="0,8,0,0"
+                                       Visibility="{Binding HasProblem, Converter={StaticResource ShowIf}}" />
+                        </StackPanel>
                         <TextBlock Text="Essentials keeps its settings and log on this PC and sends them nowhere. Looking for updates tells GitHub your version and internet address, like opening a web page does." Style="{StaticResource MutedText}" Margin="0,34,0,12" />
                         <Button Content="Open data folder" Style="{StaticResource PlainButton}" HorizontalAlignment="Left" Click="OnOpenDataFolder" />
                     </StackPanel>

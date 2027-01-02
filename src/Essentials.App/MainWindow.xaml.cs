@@ -25,11 +25,12 @@ public partial class MainWindow : Window
     private readonly AppSettings _settings;
     private readonly AppLog _log;
     private readonly UpdateModel _updates;
+    private readonly BackupModel _backup;
     private readonly DispatcherTimer _revealAfterClick;
     private ToolEntry? _watched;
     private int _wheel;
 
-    public MainWindow(MenuModel menu, SettingsModel settingsModel, AppSettings settings, AppLog log)
+    public MainWindow(MenuModel menu, SettingsModel settingsModel, AppSettings settings, AppLog log, BackupModel backup)
     {
         InitializeComponent();
         _menu = menu;
@@ -37,6 +38,7 @@ public partial class MainWindow : Window
         _log = log;
         DataContext = menu;
         SettingsPage.DataContext = settingsModel;
+        BackupArea.DataContext = _backup = backup;
         UpdateButton.DataContext = _updates = settingsModel.Update;
         _revealAfterClick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(GetDoubleClickTime() + 50) };
         _revealAfterClick.Tick += (_, _) => RevealSelected();
@@ -125,6 +127,27 @@ public partial class MainWindow : Window
     private void OnOpenDataFolder(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo(System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Essentials")) { UseShellExecute = true });
+
+    // ---- Backup ----
+
+    private void OnBackUpClick(object sender, RoutedEventArgs e) => _backup.AskAndSave(this);
+
+    private void OnRestoreClick(object sender, RoutedEventArgs e) => _backup.AskAndRestore(this);
+
+    private void OnUndoRestoreClick(object sender, RoutedEventArgs e) => _backup.AskAndUndo(this);
+
+    /// <summary>Ends a restore once the tools run, and shows how it went. False when there was none.</summary>
+    public bool FinishRestore()
+    {
+        if (!_backup.Finish()) return false;
+        // Loading the window shows the last tool's page, so this has to come after that.
+        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
+        {
+            ShowSettings(true);
+            BackupArea.BringIntoView();
+        });
+        return true;
+    }
 
     // ---- Updates ----
 

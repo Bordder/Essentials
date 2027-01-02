@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using Essentials.Core;
+using Essentials.Core.Backup;
 
 namespace Essentials.App;
 
@@ -68,19 +69,24 @@ public partial class App : Application
             args.Handled = true;
         };
 
+        var menu = new MenuModel(ToolLoader.LoadFrom(AppContext.BaseDirectory, (message, error) => _log.Write("app", message, error)));
+        // Before anything reads its settings.
+        var backup = new BackupService(_dataRoot, [.. menu.All.Select(entry => entry.Tool).OfType<ITool>()], _log);
+        backup.ApplyWaiting();
+
         _store = new SettingsStore(Path.Combine(_dataRoot, "settings.json"));
         _settings = _store.Load<AppSettings>();
         _theme = new ThemeService(this, _settings.Theme);
         _hotkeys = new HotkeyService(_log);
 
-        var menu = new MenuModel(ToolLoader.LoadFrom(AppContext.BaseDirectory, (message, error) => _log.Write("app", message, error)));
         menu.Selected = menu.All.FirstOrDefault(entry => entry.Info.Id == _settings.LastTool);
         void RunCommand(ToolCommand c) => Dispatcher.BeginInvoke(() => { if (!_exiting) _host.Run(c, menu.All); });
         _explorerMenu = new ExplorerMenuService(RunCommand, _log);
         _host = new ToolHost(_dataRoot, _hotkeys, _explorerMenu, _log, OpenPage);
         _updates = new Updates(_dataRoot, () => !_window.IsVisible, _settings, _log);
         _tray = new TrayIcon(ShowWindow, () => { ShowWindow(); _window.ShowUpdates(); }, ExitApp, _updates.Model);
-        _window = new MainWindow(menu, new SettingsModel(_settings, SaveSettings, _theme, _updates), _settings, _log);
+        _window = new MainWindow(menu, new SettingsModel(_settings, SaveSettings, _theme, _updates), _settings, _log,
+            new BackupModel(backup, () => _host.Running, SaveSettings, () => _updates.Model.IsWorking, Restart));
         _window.SourceInitialized += (_, _) => _theme.StyleTitleBar(_window);
         _window.Closing += (_, args) =>
         {
@@ -92,6 +98,7 @@ public partial class App : Application
 
         // Tools start last, so one that opens its page right away finds a window to open it in.
         _host.StartAll(menu.All);
+        var restored = _window.FinishRestore();
         _batcher = new CommandBatcher(BatchQuietTime, RunCommand);
         _explorerMenu.Start();
         StartupEntry.Repair(_updates.IsInstalled);
@@ -102,7 +109,7 @@ public partial class App : Application
 
         var startInTray = hasCommand || e.Args.Contains(StartupEntry.TrayArgument);
         _tray.Visible = startInTray || _settings.KeepRunningInTray;
-        if (!startInTray) ShowWindow();
+        if (!startInTray || restored) ShowWindow();
     }
 
     /// <summary>Runs on a background thread, because the UI thread is busy while the app closes.</summary>
@@ -148,6 +155,12 @@ public partial class App : Application
         {
             _log.Write("app", "Could not save settings", error);
         }
+    }
+
+    private void Restart()
+    {
+        _reopen = true;
+        ExitApp();
     }
 
     private void ExitApp()

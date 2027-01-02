@@ -42,6 +42,25 @@ public sealed class EngineTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, true);
 
     [Fact]
+    public void A_backup_brings_back_its_changes_and_takes_back_later_ones()
+    {
+        var engine = Engine();
+        engine.Change(Get("position"), Pick("position", 1));
+        var saved = engine.ChangedValues();
+        Assert.Equal(new() { ["position"] = 1 }, saved);
+
+        engine.RestoreOriginals();
+        var other = Get("auto-hide");
+        engine.Change(other, other.Choices.First(c => c.Value != engine.Read(other).Value));
+        Assert.Null(engine.ApplyChangedValues(saved).Problem);
+
+        Assert.Equal(1, engine.Read(Get("position")).Value);
+        Assert.Equal(new() { ["position"] = 1 }, engine.ChangedValues());
+        engine.ApplyChangedValues([]);
+        Assert.False(engine.CanRestore);
+    }
+
+    [Fact]
     public void Missing_value_reads_as_the_Windows_default()
     {
         Assert.Equal("Bottom", Engine().Read(Get("position")).Selected?.Label);

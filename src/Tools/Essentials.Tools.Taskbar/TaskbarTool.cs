@@ -1,8 +1,11 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Essentials.Core;
+using Essentials.Core.Backup;
 
 namespace Essentials.Tools.Taskbar;
 
-public sealed class TaskbarTool : ITool, ICleanUp
+public sealed class TaskbarTool : ITool, ICleanUp, IBackUp
 {
     private IToolContext _context = null!;
     private TaskbarFader _fader = null!;
@@ -28,6 +31,13 @@ public sealed class TaskbarTool : ITool, ICleanUp
         if (new SettingsEngine(windows, settings, WindowsSettings.ReadVersion()).RestoreOriginals().Problem is { } problem) log(problem);
         windows.Announced.Wait(TimeSpan.FromSeconds(5));
     }
+
+    // How this PC was before Essentials changed it says nothing about another one.
+    public IReadOnlyList<string> ThisPcOnly => [nameof(TaskbarState.Originals)];
+
+    public JsonNode? BackUp() => JsonSerializer.SerializeToNode(_engine.ChangedValues());
+
+    public string? Restore(JsonNode saved) => _engine.ApplyChangedValues(saved.Deserialize<Dictionary<string, int?>>() ?? []).Problem;
 
     public void Stop() => _fader.Dispose();
 }
