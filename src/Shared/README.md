@@ -29,3 +29,13 @@ Only a real Windows PC can show whether dwm.exe reports the desktop's frame rate
 whether the sensors read correctly on given hardware, and how anti-cheats react.
 Frames made by driver-level frame generation (AMD AFMF, NVIDIA Smooth Motion) may not be counted.
 Intel Arc cards only report temperature and power with the extra sensors on, and not next to an AMD processor.
+
+# Games that start and quit
+
+`Essentials.Games`: `GameWatcher.Shared.Watch(started, quit)` is the one place that knows when a game runs. Used by Game Profiles and
+the stats after a game. The rules are in `Logic`, without Windows calls, with tests in `tests/Essentials.Games.Tests`.
+
+- A game is a program from a store's library, one that Windows' Game Bar recognised, or one the person chose, once it has a window big enough to play in.
+- It quits when its process is gone, or has had no window at all for 20 seconds, because some games stay in the background after closing.
+- No process is opened. Paths and start times come from Windows' own process list, so do not use `Process.StartTime`, `MainModule` or `ExitCode` on a game.
+- Wine can't name a program this way, so the watcher finds nothing there. Test it on Windows.

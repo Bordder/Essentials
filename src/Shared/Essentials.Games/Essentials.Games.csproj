@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTarget)</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- App Launcher already knows how to read the Steam and Epic libraries. -->
+    <Compile Include="..\..\Tools\Essentials.Tools.AppLauncher\Logic\GameLibraries.cs" Link="Libraries\GameLibraries.cs" />
+    <Compile Include="..\..\Tools\Essentials.Tools.AppLauncher\Logic\Models.cs" Link="Libraries\Models.cs" />
+    <Compile Include="..\..\Tools\Essentials.Tools.AppLauncher\Logic\Address.cs" Link="Libraries\Address.cs" />
+  </ItemGroup>
+</Project>
