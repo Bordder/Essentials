@@ -13,6 +13,8 @@ namespace Essentials.Tools.Screenshots;
 /// </summary>
 public sealed class AreaPicker
 {
+    private const string CaptureHint = "Drag an area or click a window.   A: everything   C: copy colour   Arrows: fine move   Esc: cancel";
+
     private readonly Desktop _desktop;
     private readonly TaskCompletionSource<PixelRect?> _result = new();
     private readonly List<PickerWindow> _windows = [];
@@ -21,12 +23,14 @@ public sealed class AreaPicker
     private bool _dragged;
     private string? _copied;
 
-    private AreaPicker(Desktop desktop) => _desktop = desktop;
+    private readonly string _hint;
+
+    private AreaPicker(Desktop desktop, string hint) => (_desktop, _hint) = (desktop, hint);
 
     /// <summary>Returns the chosen area in desktop coordinates, or null when cancelled.</summary>
-    public static Task<PixelRect?> PickAsync(Desktop desktop)
+    public static Task<PixelRect?> PickAsync(Desktop desktop, string hint = CaptureHint)
     {
-        var picker = new AreaPicker(desktop);
+        var picker = new AreaPicker(desktop, hint);
         try
         {
             foreach (var screen in desktop.Screens) picker._windows.Add(new PickerWindow(picker, screen));
@@ -274,7 +278,7 @@ public sealed class AreaPicker
 
             if (!_owner.Screen.Contains(_picker._pointer.X, _picker._pointer.Y)) return;
             DrawLens(dc, all, scale, selection);
-            if (_picker._anchor is null) DrawHint(dc, all, scale);
+            if (_picker._anchor is null) DrawHint(dc, _picker._hint, all, scale);
         }
 
         private Rect ToLocal(PixelRect area, double scale) => new(
@@ -316,9 +320,9 @@ public sealed class AreaPicker
             dc.DrawText(colour, new Point(left + (LensSize - colour.Width) / 2, lens.Bottom + 21));
         }
 
-        private static void DrawHint(DrawingContext dc, Rect all, double scale)
+        private static void DrawHint(DrawingContext dc, string hint, Rect all, double scale)
         {
-            var text = Text("Drag an area or click a window.   A: everything   C: copy colour   Arrows: fine move   Esc: cancel", 13, Brushes.White, scale);
+            var text = Text(hint, 13, Brushes.White, scale);
             var box = new Rect((all.Width - text.Width) / 2 - 16, 24, text.Width + 32, text.Height + 16);
             dc.DrawRoundedRectangle(Panel, null, box, 6, 6);
             dc.DrawText(text, new Point(box.X + 16, box.Y + 8));

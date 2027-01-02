@@ -6,13 +6,14 @@ using Essentials.Core;
 
 namespace Essentials.Tools.Screenshots;
 
-public enum CaptureKind { Area, Screen, Window, Repeat }
+public enum CaptureKind { Area, Screen, Window, Repeat, Text }
 
 public sealed class ScreenshotsTool : ITool
 {
     private readonly List<EditorWindow> _editors = [];
     private readonly Dictionary<CaptureKind, IDisposable> _keys = [];
     private IToolContext _context = null!;
+    private TextCopier _text = null!;
     private PixelRect? _lastArea;
     private bool _capturing;
 
@@ -33,6 +34,7 @@ public sealed class ScreenshotsTool : ITool
         _context = context;
         Settings = context.Settings.Load<ScreenshotsSettings>();
         Output = new PictureOutput(Settings, context.Log);
+        _text = new TextCopier(Settings, context.Log);
         RegisterKeys();
     }
 
@@ -48,6 +50,8 @@ public sealed class ScreenshotsTool : ITool
         SaveSettings();
     }
 
+    internal void Log(string message, Exception error) => _context.Log(message, error);
+
     // ---- Settings and shortcuts ----
 
     internal void SaveSettings()
@@ -61,6 +65,7 @@ public sealed class ScreenshotsTool : ITool
         CaptureKind.Area => Settings.AreaKey,
         CaptureKind.Screen => Settings.ScreenKey,
         CaptureKind.Window => Settings.WindowKey,
+        CaptureKind.Text => Settings.TextKey,
         _ => "",
     };
 
@@ -68,6 +73,7 @@ public sealed class ScreenshotsTool : ITool
     {
         if (kind == CaptureKind.Area) Settings.AreaKey = text;
         else if (kind == CaptureKind.Screen) Settings.ScreenKey = text;
+        else if (kind == CaptureKind.Text) Settings.TextKey = text;
         else Settings.WindowKey = text;
         SaveSettings();
     }
@@ -83,7 +89,7 @@ public sealed class ScreenshotsTool : ITool
     internal void RegisterKeys()
     {
         ReleaseKeys();
-        foreach (var kind in new[] { CaptureKind.Area, CaptureKind.Screen, CaptureKind.Window })
+        foreach (var kind in new[] { CaptureKind.Area, CaptureKind.Screen, CaptureKind.Window, CaptureKind.Text })
         {
             if (!Hotkey.TryParse(KeyText(kind), out var hotkey)) continue;
             if (_context.Hotkeys.TryRegister(hotkey, () => _ = CaptureAsync(kind, 0, null)) is { } registration) _keys[kind] = registration;
@@ -126,8 +132,13 @@ public sealed class ScreenshotsTool : ITool
                     SetAnimated(hide, true);
                 }
             }
-            if (shot is not null) Deliver(shot);
-            else hide?.Activate();
+            if (shot is null) hide?.Activate();
+            else if (kind == CaptureKind.Text)
+            {
+                Toast.Show("Reading the text...", TimeSpan.FromSeconds(30));
+                Toast.Show(await _text.CopyAsync(shot), TimeSpan.FromSeconds(4));
+            }
+            else Deliver(shot);
         }
         catch (Exception error)
         {
@@ -149,10 +160,11 @@ public sealed class ScreenshotsTool : ITool
 
     private async Task<Shot?> TakeAsync(CaptureKind kind)
     {
-        var desktop = Desktop.Take(Settings.IncludePointer);
+        var desktop = Desktop.Take(Settings.IncludePointer && kind != CaptureKind.Text);
         PixelRect? area = kind switch
         {
             CaptureKind.Area => await AreaPicker.PickAsync(desktop),
+            CaptureKind.Text => await AreaPicker.PickAsync(desktop, "Drag over the text to copy, or click a window to read all of it.   A: everything   Esc: cancel"),
             CaptureKind.Repeat => _lastArea,
             CaptureKind.Window => desktop.ActiveWindow ?? desktop.ScreenUnderPointer(),
             _ => desktop.ScreenUnderPointer(),
@@ -192,7 +204,7 @@ public sealed class ScreenshotsTool : ITool
     internal void OpenEditor(Shot shot)
     {
         var unit = Application.Current.MainWindow is { } main ? VisualTreeHelper.GetDpi(main).DpiScaleX : 1;
-        var editor = new EditorWindow(shot, Settings, Output, unit);
+        var editor = new EditorWindow(shot, Settings, Output, _text, unit);
         editor.Closed += (_, _) =>
         {
             _editors.Remove(editor);

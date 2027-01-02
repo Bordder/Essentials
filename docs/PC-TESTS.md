@@ -24,6 +24,7 @@ every anti-cheat reacts.
 3. **App Launcher:** press Alt+Space. Are your apps listed with their icons? Open one.
 4. **File Search:** choose Scan fast, say yes to Windows, then search for a file you know.
 5. **Screenshots:** press Shift+PrintScreen, pick an area, blur something, copy it and paste it into another app.
+   Then press Ctrl+Alt+T, drag over some words in a picture or a video, and paste them into Notepad.
 6. **Window Manager:** set Notepad to exactly 1280 by 720, pin it on top, then drag a window with Shift held down.
 7. **Game Overlay:** turn it on. Does it stay on over the desktop and your browser? Then start a borderless game and
    compare the FPS with the game's own counter.

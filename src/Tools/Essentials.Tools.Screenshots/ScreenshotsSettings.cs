@@ -14,6 +14,10 @@ public sealed class ScreenshotsSettings
     public string AreaKey { get; set; } = "Shift+PrintScreen";
     public string ScreenKey { get; set; } = "Ctrl+PrintScreen";
     public string WindowKey { get; set; } = "Ctrl+Shift+PrintScreen";
+    public string TextKey { get; set; } = "Ctrl+Alt+T";
+    /// <summary>A language code such as "en-GB", or empty to follow Windows.</summary>
+    public string TextLanguage { get; set; } = "";
+    public bool TextAsParagraph { get; set; }
     public AfterCapture After { get; set; } = AfterCapture.OpenEditor;
     public PictureFormat Format { get; set; } = PictureFormat.Png;
     public bool IncludePointer { get; set; }

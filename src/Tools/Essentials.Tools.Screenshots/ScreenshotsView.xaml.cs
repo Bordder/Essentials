@@ -15,7 +15,7 @@ public partial class ScreenshotsView : UserControl
     private const int RecentCount = 12, ThumbnailWidth = 150, ThumbnailHeight = 96;
 
     private static readonly (CaptureKind Kind, string Name)[] Shortcuts =
-        [(CaptureKind.Area, "Area or window"), (CaptureKind.Screen, "Full screen"), (CaptureKind.Window, "Active window")];
+        [(CaptureKind.Area, "Area or window"), (CaptureKind.Screen, "Full screen"), (CaptureKind.Window, "Active window"), (CaptureKind.Text, "Copy text")];
 
     private readonly ScreenshotsTool _tool;
     private readonly List<(CaptureKind Kind, HotkeyBox Box, TextBlock Problem)> _keys = [];
@@ -30,6 +30,7 @@ public partial class ScreenshotsView : UserControl
         AfterBox.SelectedIndex = (int)tool.Settings.After;
         FormatBox.SelectedIndex = (int)tool.Settings.Format;
         PointerBox.IsChecked = tool.Settings.IncludePointer;
+        ParagraphBox.IsChecked = tool.Settings.TextAsParagraph;
         _ready = true;
 
         Loaded += (_, _) =>
@@ -38,6 +39,7 @@ public partial class ScreenshotsView : UserControl
             tool.Output.Saved += OnSaved;
             Refresh();
             LoadRecent();
+            LoadLanguages();
         };
         Unloaded += (_, _) =>
         {
