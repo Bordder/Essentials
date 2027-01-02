@@ -60,6 +60,8 @@ dotnet tool install -g dotnet-gcdump | Out-Null
 Mem 'after dump'
 foreach ($w in 'n','no','exe','zebra') { [U]::Click($r.L + 500, $r.T + 130); [U]::Keys(0x11,0x41); [Windows.Forms.SendKeys]::SendWait($w); Start-Sleep 1 }
 Mem 'searched'; Shot "$mode"
+Stop-Process -Id $app.Id; Start-Sleep 2
+$app = Start-Process out/app/Essentials.exe -PassThru; Start-Sleep 12; Mem 'started again'
 "--- log"
 Get-Content $log -ErrorAction SilentlyContinue | Select-Object -Last 60
 exit 0
