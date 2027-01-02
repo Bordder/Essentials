@@ -42,6 +42,9 @@ public interface IToolContext
 
     /// <summary>This tool's right-click entries in Explorer. Clicks arrive through <see cref="IToolCommands"/>.</summary>
     IExplorerMenu ExplorerMenu => throw new NotSupportedException();
+
+    /// <summary>Another tool that can do this, such as <see cref="IOverlayForGames"/>, or null when it isn't running. Not yet known in Start.</summary>
+    T? Find<T>() where T : class => null;
 }
 
 public interface IHotkeys

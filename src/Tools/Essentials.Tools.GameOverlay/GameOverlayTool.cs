@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Essentials.Core;
 using Essentials.Telemetry;
 using Essentials.Telemetry.Windows;
@@ -38,8 +40,10 @@ public sealed class OverlaySettings
     public bool NeedsFrames => Items.Any(i => i is OverlayItem.Fps or OverlayItem.Low1 or OverlayItem.FrameTime or OverlayItem.Graph);
 }
 
-public sealed class GameOverlayTool : ITool
+public sealed class GameOverlayTool : ITool, IOverlayForGames
 {
+    private static readonly JsonSerializerOptions LookFormat = new() { Converters = { new JsonStringEnumConverter() } };
+
     private IToolContext _context = null!;
     private IDisposable? _shortcut;
 
@@ -61,6 +65,47 @@ public sealed class GameOverlayTool : ITool
     public object CreateView() => new GameOverlayView(this);
 
     public void Stop() => Controller.TurnOff();
+
+    // ---- For game profiles ----
+
+    public string Look => JsonSerializer.Serialize(Settings, LookFormat);
+
+    public string? Describe(string look)
+    {
+        if (ReadLook(look) is not { } saved) return null;
+        var corner = saved.Corner switch { OverlayCorner.TopLeft => "top left", OverlayCorner.TopRight => "top right", OverlayCorner.BottomLeft => "bottom left", _ => "bottom right" };
+        return $"{saved.Items.Count} {(saved.Items.Count == 1 ? "item" : "items")} as a {(saved.Shape == OverlayShape.Bar ? "bar" : "list")}, {corner}, size {saved.Size:0}%";
+    }
+
+    public bool NeedsPermission(string? look) =>
+        (look is null ? Settings : ReadLook(look) ?? Settings).NeedsFrames && !TelemetryService.Shared.HelperIsRunning;
+
+    public void AskPermission()
+    {
+        var telemetry = TelemetryService.Shared;
+        if (telemetry.HelperIsRunning || telemetry.FrameState == FeatureState.Starting) return;
+        var use = telemetry.UseFrames();
+        telemetry.Changed += Check;
+        Check();
+
+        // The helper stays after this, and then the frame rate starts without a question.
+        void Check()
+        {
+            if (telemetry.FrameState == FeatureState.Starting) return;
+            telemetry.Changed -= Check;
+            use.Dispose();
+        }
+    }
+
+    public void Begin(string game, bool on, string? look) => Controller.BeginGame(game, on, look is null ? null : ReadLook(look));
+
+    public void End() => Controller.EndGame();
+
+    private static OverlaySettings? ReadLook(string look)
+    {
+        try { return JsonSerializer.Deserialize<OverlaySettings>(look, LookFormat) is { Items: not null } read ? read : null; }
+        catch (JsonException) { return null; }
+    }
 
     public void Save() => _context.Settings.Save(Settings);
 

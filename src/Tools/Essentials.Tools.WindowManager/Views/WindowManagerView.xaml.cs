@@ -57,6 +57,9 @@ public partial class WindowManagerView : UserControl
         {
             _tool.Said -= Say;
             _tool.Said += Say;
+            _tool.ArrangementsChanged -= ShowArrangements;
+            _tool.ArrangementsChanged += ShowArrangements;
+            ShowArrangements();
             RefreshScreens();
             RefreshWindows();
             ShowLayouts();
@@ -67,6 +70,7 @@ public partial class WindowManagerView : UserControl
         {
             _timer.Stop();
             _tool.Said -= Say;
+            _tool.ArrangementsChanged -= ShowArrangements;
         };
     }
 

@@ -1,0 +1,166 @@
+<UserControl x:Class="Essentials.Tools.GameProfiles.GameProfilesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:ClassModifier="internal" Loaded="OnLoaded" Unloaded="OnUnloaded">
+    <UserControl.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Padding" Value="0,14,0,16" />
+        </Style>
+        <Style x:Key="Small" TargetType="Button" BasedOn="{StaticResource PlainButton}">
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="LineHeight" Value="18" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Part" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="Row" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Face" CornerRadius="8" Padding="12,9" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource LineBrush}" /></Trigger>
+                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource RaisedBrush}" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="TwoLines">
+            <StackPanel>
+                <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedText}" FontSize="12.5" LineHeight="17" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /></Grid.RowDefinitions>
+
+        <Border CornerRadius="8" Background="{DynamicResource RaisedBrush}" Padding="16,13">
+            <DockPanel>
+                <CheckBox x:Name="AllOn" DockPanel.Dock="Right" Content="Use profiles" VerticalAlignment="Center" Margin="16,0,0,0" Click="OnAllOnClick" />
+                <StackPanel x:Name="NowButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Button x:Name="NowAdd" Content="Make a profile" Style="{StaticResource PrimaryButton}" Padding="14,7" Margin="0,0,8,0" Click="OnNowAddClick" />
+                    <Button x:Name="NowNot" Content="Not a game" Style="{StaticResource Small}" Margin="0" Click="OnNowNotClick" />
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="NowTitle" Style="{StaticResource HeadingText}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="NowText" Style="{StaticResource Note}" Margin="0,2,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="210" /><ColumnDefinition Width="24" /><ColumnDefinition /></Grid.ColumnDefinitions>
+
+            <DockPanel>
+                <Button x:Name="AddButton" DockPanel.Dock="Bottom" Content="Add a game" Style="{StaticResource PlainButton}" Margin="0,10,0,0" Click="OnAddClick" />
+                <ListBox x:Name="List" Padding="0" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource Row}" ItemTemplate="{StaticResource TwoLines}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnSelected" AutomationProperties.Name="Your games" />
+            </DockPanel>
+
+            <!-- One game -->
+            <ScrollViewer x:Name="Editor" Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="0,0,16,10" MaxWidth="640">
+                    <DockPanel Margin="0,0,0,14">
+                        <Button x:Name="DeleteButton" DockPanel.Dock="Right" Content="Delete" Style="{StaticResource Small}" Margin="10,0,0,0" Click="OnDeleteClick" />
+                        <CheckBox x:Name="ProfileOn" DockPanel.Dock="Right" Content="On" VerticalAlignment="Center" Margin="14,0,0,0" Click="OnChanged" />
+                        <TextBox x:Name="GameName" FontSize="16" MaxLength="60" VerticalContentAlignment="Center" TextChanged="OnNameChanged" AutomationProperties.Name="Name of the game" />
+                    </DockPanel>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <CheckBox x:Name="ChangeOverlay" Style="{StaticResource Part}" Content="Overlay" Click="OnChanged" />
+                            <StackPanel x:Name="OverlayBox" Margin="28,8,0,0">
+                                <ComboBox x:Name="OverlayChoice" Width="300" HorizontalAlignment="Left" SelectionChanged="OnChanged" AutomationProperties.Name="Overlay in this game" />
+                                <TextBlock x:Name="LookText" Style="{StaticResource Note}" />
+                                <Button x:Name="LookButton" Style="{StaticResource Small}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnLookClick" />
+                                <TextBlock x:Name="PermissionText" Style="{StaticResource Note}" Margin="0,10,0,0" />
+                                <Button x:Name="PermissionButton" Content="Allow the frame rate now" Style="{StaticResource Small}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnPermissionClick" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <CheckBox x:Name="ChangeVolumes" Style="{StaticResource Part}" Content="App volumes" Click="OnChanged" />
+                            <StackPanel x:Name="VolumesBox" Margin="28,4,0,0">
+                                <StackPanel x:Name="VolumeRows" />
+                                <ComboBox x:Name="AddApp" Width="300" HorizontalAlignment="Left" Margin="0,8,0,0" DropDownOpened="OnAppsOpened" SelectionChanged="OnAppChosen" AutomationProperties.Name="Add an app" />
+                                <TextBlock Style="{StaticResource Note}" Text="The list shows apps that have played a sound since they were opened. An app that starts later in the game is changed too." />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <CheckBox x:Name="ChangeClips" Style="{StaticResource Part}" Content="Clip length" Click="OnChanged" />
+                            <StackPanel x:Name="ClipsBox" Margin="28,8,0,0">
+                                <ComboBox x:Name="ClipLength" Width="300" HorizontalAlignment="Left" SelectionChanged="OnChanged" AutomationProperties.Name="Clip length in this game" />
+                                <CheckBox x:Name="ClippingOn" Content="Turn clipping on for this game" Margin="0,10,0,0" Click="OnChanged" />
+                                <TextBlock Style="{StaticResource Note}" Text="Without clipping on there is nothing to save. If you already have it on in Clips, it stays on after the game." />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <CheckBox x:Name="ChangeWindows" Style="{StaticResource Part}" Content="Window layout" Click="OnChanged" />
+                            <StackPanel x:Name="WindowsBox" Margin="28,8,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <ComboBox x:Name="ArrangementBox" Width="300" Margin="0,0,10,0" SelectionChanged="OnChanged" AutomationProperties.Name="Window arrangement" />
+                                </StackPanel>
+                                <Button Content="Save where my windows are now" Style="{StaticResource Small}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnSaveWindowsClick" />
+                                <TextBlock x:Name="WindowsNote" Style="{StaticResource Note}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Adding a game -->
+            <DockPanel x:Name="Adder" Grid.Column="2" Visibility="Collapsed">
+                <TextBlock DockPanel.Dock="Top" Text="Which game?" Style="{StaticResource HeadingText}" Margin="0,0,0,10" />
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <Button DockPanel.Dock="Right" Content="Browse" Style="{StaticResource PlainButton}" Margin="10,0,0,0" Click="OnBrowseClick" />
+                    <Grid>
+                        <TextBox x:Name="Query" VerticalContentAlignment="Center" TextChanged="OnQueryChanged" AutomationProperties.Name="Search your games" />
+                        <TextBlock x:Name="QueryHint" Text="Search your games" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource MutedBrush}" />
+                    </Grid>
+                </DockPanel>
+                <StackPanel x:Name="NotGamesBox" DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                    <TextBlock Text="Not games" Style="{StaticResource HeadingText}" />
+                    <ItemsControl x:Name="NotGames" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,6,0,0">
+                                    <Button DockPanel.Dock="Right" Content="It is a game" Style="{StaticResource Small}" Margin="0" Click="OnIsGameClick" />
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <TextBlock x:Name="AdderNote" DockPanel.Dock="Bottom" Style="{StaticResource Note}" />
+                <ListBox x:Name="Choices" Padding="0" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource Row}" ItemTemplate="{StaticResource TwoLines}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" PreviewMouseLeftButtonUp="OnChoiceClick" PreviewKeyDown="OnChoiceKey" AutomationProperties.Name="Games and open programs" />
+            </DockPanel>
+        </Grid>
+    </Grid>
+</UserControl>

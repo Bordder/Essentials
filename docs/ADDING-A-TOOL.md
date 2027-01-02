@@ -54,7 +54,7 @@ public sealed class ClipsTool : ITool
 
 `ClipsView` is a normal WPF `UserControl`. The ids are in `src/Essentials.Core/ToolCatalog.cs`: `game-overlay`,
 `hardware-monitor`, `benchmark`, `window-manager`, `app-launcher`, `image-resizer`, `volume-mixer`, `taskbar`,
-`file-search`, `screenshots`, `archives`, `clips`, `clipboard-history`.
+`file-search`, `screenshots`, `archives`, `clips`, `clipboard-history`, `game-profiles`.
 
 The menu switches the tool from "Not built yet" to "Ready" as soon as its project exists. Update its text in
 `ToolCatalog` if what you built differs from the plan there.
@@ -76,6 +76,8 @@ taskbar or screen capture has to be tried on a real Windows PC before you call i
 | A folder for your files | `context.DataFolder` |
 | Saved settings | `context.Settings.Load<MySettings>()` and `Save(settings)` |
 | A system-wide shortcut | `context.Hotkeys.TryRegister(...)`, which returns null when it is taken |
+| Something another tool can do | `context.Find<IOverlayForGames>()` and the like, see `GameParts.cs` |
+| When a game starts and quits | `GameWatcher.Shared.Watch(...)` in `src/Shared/Essentials.Games` |
 | A right-click entry in Explorer | `context.ExplorerMenu`, see below |
 | To bring the app forward with your page open | `context.OpenPage()` |
 | A log | `context.Log(message, error)` |

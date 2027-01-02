@@ -19,7 +19,7 @@ public sealed class ToolHost(string dataRoot, HotkeyService hotkeys, ExplorerMen
             try
             {
                 var folder = Directory.CreateDirectory(Path.Combine(dataRoot, "tools", tool.Id)).FullName;
-                tool.Start(new Context(tool.Id, folder, toolHotkeys, explorerMenu.ForTool(tool.Id), log, () => openPage(entry)));
+                tool.Start(new Context(tool.Id, folder, toolHotkeys, explorerMenu.ForTool(tool.Id), log, () => openPage(entry), _running));
                 _running.Add((tool, toolHotkeys));
             }
             catch (Exception error)
@@ -72,7 +72,8 @@ public sealed class ToolHost(string dataRoot, HotkeyService hotkeys, ExplorerMen
         _running.Clear();
     }
 
-    private sealed class Context(string id, string folder, IHotkeys hotkeys, IExplorerMenu menu, AppLog log, Action openPage) : IToolContext
+    private sealed class Context(string id, string folder, IHotkeys hotkeys, IExplorerMenu menu, AppLog log, Action openPage,
+        List<(ITool Tool, HotkeyService.ToolHotkeys Hotkeys)> running) : IToolContext
     {
         public string DataFolder => folder;
         public SettingsStore Settings { get; } = new(Path.Combine(folder, "settings.json"));
@@ -80,5 +81,6 @@ public sealed class ToolHost(string dataRoot, HotkeyService hotkeys, ExplorerMen
         public IExplorerMenu ExplorerMenu => menu;
         public void Log(string message, Exception? error = null) => log.Write(id, message, error);
         public void OpenPage() => openPage();
+        public T? Find<T>() where T : class => running.Select(r => r.Tool).OfType<T>().FirstOrDefault();
     }
 }

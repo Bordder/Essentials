@@ -23,6 +23,8 @@ public sealed class ClipsController : IDisposable
     private bool _busy;
     private int _retries;
     private bool _retrying, _closed;
+    private int? _gameSeconds;
+    private bool _gameReplay, _replayOffLater;
 
     public ClipsSettings Settings { get; }
     public CaptureTarget? Target { get; private set; }
@@ -41,7 +43,11 @@ public sealed class ClipsController : IDisposable
     public bool IsRecording => RecordingPath is not null;
     public bool IsReplayOn => _recorder is { HasReplay: true };
     /// <summary>Clipping is switched on but couldn't start or stopped by itself, and is tried again every so often.</summary>
-    public bool IsReplayWaiting => Settings.Replay && !IsReplayOn;
+    public bool IsReplayWaiting => (Settings.Replay || _gameReplay) && !IsReplayOn;
+    /// <summary>The game whose profile is in charge, or null.</summary>
+    public string? Game { get; private set; }
+    /// <summary>How much a clip of the last seconds holds right now. A game's profile can change it for a while.</summary>
+    public int ReplaySeconds => _gameSeconds ?? Settings.ReplaySeconds;
     public bool IsBusy => _busy;
     public TimeSpan RecordingFor => IsRecording ? DateTime.UtcNow - _recordingSince : TimeSpan.Zero;
     public string EncoderLabel => _recorder?.EncoderLabel ?? "";
@@ -129,9 +135,55 @@ public sealed class ClipsController : IDisposable
     {
         Settings.ReplaySeconds = seconds;
         Settings.Cleaned();
-        if (IsReplayOn) _recorder!.ReplaySeconds = Settings.ReplaySeconds;
+        _gameSeconds = null; // a choice by hand beats the game's profile
+        ApplyLength();
         Save();
         Changed?.Invoke();
+    }
+
+    private void ApplyLength()
+    {
+        if (IsReplayOn) _recorder!.ReplaySeconds = ReplaySeconds;
+    }
+
+    // ---- Game profiles ----
+
+    /// <summary>A game's profile takes over until <see cref="EndGame"/>. Nothing of it is saved.</summary>
+    public void BeginGame(string game, int? seconds, bool turnOn)
+    {
+        Game = game;
+        _gameSeconds = seconds is { } s ? new ClipsSettings { ReplaySeconds = s }.Cleaned().ReplaySeconds : null;
+        ApplyLength();
+        SetGameReplay(turnOn);
+        Changed?.Invoke();
+    }
+
+    public void EndGame()
+    {
+        if (Game is null) return;
+        Game = null;
+        _gameSeconds = null;
+        ApplyLength();
+        SetGameReplay(false);
+        Changed?.Invoke();
+    }
+
+    private async void SetGameReplay(bool on)
+    {
+        if (on == _gameReplay) return;
+        // Clipping that the person turned on themselves is theirs, so the profile must not turn it off.
+        if (on && (IsReplayOn || Settings.Replay)) return;
+        _gameReplay = on;
+        _replayOffLater = false;
+        while (_busy) await Task.Delay(50);
+        if (on != _gameReplay || _closed) return;
+        if (on)
+        {
+            await TurnReplay(true, forGame: true);
+            if (IsReplayWaiting) _ = KeepTrying();
+        }
+        else if (IsRecording) _replayOffLater = true;
+        else if (!Settings.Replay) await TurnReplay(false, forGame: true);
     }
 
     private async Task Restart()
@@ -179,7 +231,7 @@ public sealed class ClipsController : IDisposable
             ComputerGain = Settings.ComputerVolume,
             MicrophoneGain = Settings.MicrophoneVolume,
             SeparateTracks = Settings.SeparateTracks,
-            ReplaySeconds = replay ? Settings.ReplaySeconds : 0,
+            ReplaySeconds = replay ? ReplaySeconds : 0,
             ReplayFolder = Path.Combine(_context.DataFolder, "replay"),
             // While it keeps failing for the same reason, every try would fill the log with the same lines.
             Log = m => { if (!quiet || _recorder == recorder) Log(m); },
@@ -199,6 +251,7 @@ public sealed class ClipsController : IDisposable
         var recorder = _recorder;
         _recorder = null;
         _computerInput = null;
+        _replayOffLater = false;
         if (recorder is not null) await Task.Run(recorder.Dispose);
     }
 
@@ -252,7 +305,7 @@ public sealed class ClipsController : IDisposable
         }
         finally
         {
-            if (!IsReplayOn) await CloseRecorder();
+            if (!IsReplayOn || _replayOffLater) await CloseRecorder();
         }
         ShowNotice($"Clip saved, {ClipMath.Clock(length.TotalSeconds)}");
         ClipSaved?.Invoke(path);
@@ -260,16 +313,18 @@ public sealed class ClipsController : IDisposable
 
     public async Task SetReplay(bool on, bool restart = false)
     {
+        // Switched by hand, so from here on it is the person's own choice and not the profile's.
+        if (!restart) _gameReplay = false;
         await TurnReplay(on, restart);
         if (IsReplayWaiting) _ = KeepTrying();
     }
 
-    private Task TurnReplay(bool on, bool restart = false, bool quiet = false) => Exclusive(async () =>
+    private Task TurnReplay(bool on, bool restart = false, bool quiet = false, bool forGame = false) => Exclusive(async () =>
     {
         if (IsRecording) return;
         // It comes back by itself at the next start only for a screen, because a window will be gone by then.
         var remember = on && Target is not { IsScreen: false };
-        if (remember != Settings.Replay) { Settings.Replay = remember; Save(); }
+        if (!forGame && !_gameReplay && remember != Settings.Replay) { Settings.Replay = remember; Save(); }
         if (on == IsReplayOn && !restart) return;
         if (!on) { await CloseRecorder(); return; }
         if (!quiet) Problem = null;
@@ -313,7 +368,7 @@ public sealed class ClipsController : IDisposable
         Directory.CreateDirectory(Settings.Folder);
         CheckSpace();
         var path = ClipMath.NewPath(Settings.Folder, ClipName(), DateTime.Now);
-        var seconds = await _recorder!.SaveReplay(path, Settings.ReplaySeconds);
+        var seconds = await _recorder!.SaveReplay(path, ReplaySeconds);
         ShowNotice($"Saved the last {ClipMath.Clock(seconds)}");
         ClipSaved?.Invoke(path);
     });

@@ -8,7 +8,7 @@ using Essentials.Tools.VolumeMixer.UI;
 
 namespace Essentials.Tools.VolumeMixer;
 
-public sealed class VolumeMixerTool : ITool
+public sealed class VolumeMixerTool : ITool, IVolumesForGames
 {
     private readonly Func<Action<string, Exception?>, IAudio> _createAudio;
     private readonly ConcurrentDictionary<string, bool> _logged = [];
@@ -16,6 +16,7 @@ public sealed class VolumeMixerTool : ITool
     private MixerSettings _settings = null!;
     private AudioWorker _worker = null!;
     private ShortcutsModel _shortcuts = null!;
+    private GameVolumes _game = null!;
     private Message? _message;
 
     public VolumeMixerTool() : this(log => new WindowsAudio(log)) { }
@@ -39,12 +40,20 @@ public sealed class VolumeMixerTool : ITool
             new("Mute the app in front", () => _settings.AppMute, v => _settings.AppMute = v, MuteApp),
         ]);
         _shortcuts.Start();
+        _game = new GameVolumes(_worker, context.DataFolder, context.Log);
     }
 
     public object CreateView() => new MixerView(new MixerModel(_worker, _settings, Save), _shortcuts);
 
+    public Task<IReadOnlyList<AppLevel>> AppsWithSoundAsync() => _game.AppsAsync();
+
+    public void Begin(IReadOnlyList<AppLevel> levels) => _game.Begin(levels);
+
+    public void End() => _game.End();
+
     public void Stop()
     {
+        _game.Stop();
         _message?.Close();
         _worker.Dispose();
     }

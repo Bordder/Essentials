@@ -21,8 +21,8 @@ public class MenuTests
     public void Shows_every_tool_and_counts_only_built_ones()
     {
         var menu = new MenuModel([new FakeTool("clips")]);
-        Assert.Equal(13, menu.Visible.Count);
-        Assert.Equal("1 of 13 tools built", menu.Summary);
+        Assert.Equal(14, menu.Visible.Count);
+        Assert.Equal("1 of 14 tools built", menu.Summary);
         Assert.Equal("clips", Assert.Single(menu.All, e => e.IsBuilt).Info.Id);
     }
 
@@ -62,7 +62,7 @@ public class MenuTests
         Assert.Equal(before, menu.Selected);
         menu.Query = "";
         Assert.False(menu.HasNoMatches);
-        Assert.Equal(13, menu.Visible.Count);
+        Assert.Equal(14, menu.Visible.Count);
         Assert.Equal(before, menu.Selected);
     }
 

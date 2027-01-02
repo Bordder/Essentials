@@ -7,8 +7,9 @@ using Essentials.Tools.WindowManager.Windows;
 namespace Essentials.Tools.WindowManager;
 
 /// <summary>Sizes, places and pins windows, from its page, from shortcuts and by dragging.</summary>
-public sealed class WindowManagerTool : ITool
+public sealed class WindowManagerTool : ITool, IWindowsForGames
 {
+    private readonly List<WindowMover.Before> _beforeGame = [];
     private readonly WindowMover _mover = new();
     private readonly SemaphoreSlim _oneAtATime = new(1);
     private readonly HashSet<nint> _pinned = [];
@@ -200,6 +201,67 @@ public sealed class WindowManagerTool : ITool
         if (blocked > 0) message += $" {blocked} could not be moved.";
         Said?.Invoke(message, missing.Count + blocked > 0);
     });
+
+    // ---- For game profiles ----
+
+    public IReadOnlyList<string> Arrangements => [.. Settings.Arrangements.Select(a => a.Name).Distinct()];
+
+    public string? SaveArrangement(string name)
+    {
+        var free = name;
+        for (var i = 2; Settings.Arrangements.Any(a => a.Name == free); i++) free = $"{name} {i}";
+        var arrangement = Capture(free);
+        if (arrangement.Windows.Count == 0) return null;
+        Settings.Arrangements.Add(arrangement);
+        Save();
+        ArrangementsChanged?.Invoke();
+        return free;
+    }
+
+    /// <summary>A game profile saved one while the page may be open.</summary>
+    internal event Action? ArrangementsChanged;
+
+    public async Task<string?> BeginAsync(string arrangement, int gameProcess)
+    {
+        string? problem = null;
+        await RunAsync(async () =>
+        {
+            await PutBackAsync();
+            if (Settings.Arrangements.Find(a => a.Name == arrangement) is not { } saved)
+            {
+                problem = $"The window arrangement \"{arrangement}\" no longer exists.";
+                return;
+            }
+            // The game's own window is left out, so that the game is never moved or resized.
+            var open = Desktop.Windows().Where(w => !IsOurs(w) && ProcessOf(w) != gameProcess).Select(w => new OpenWindow(w, AppInfo.Of(w).Id, Desktop.Title(w))).ToArray();
+            var matches = Arrangement.Match(saved.Windows, open);
+            var workAreas = Desktop.Screens().Select(s => s.WorkArea).ToArray();
+            for (var i = 0; i < matches.Count; i++)
+            {
+                if (matches[i] is not { } window) continue; // it isn't open, which is fine
+                var spot = saved.Windows[i];
+                var (result, before) = await _mover.PlaceQuietlyAsync(window, Placement.OntoScreens(new PixelRect(spot.X, spot.Y, spot.Width, spot.Height), workAreas), spot.Maximised);
+                if (before is { } b) _beforeGame.Add(b);
+                if (!result.Moved) _context.Log($"{AppInfo.Of(window).Id}: {result.Outcome}");
+            }
+        });
+        return problem;
+    }
+
+    public Task EndAsync() => RunAsync(PutBackAsync);
+
+    private async Task PutBackAsync()
+    {
+        var windows = _beforeGame.ToArray();
+        _beforeGame.Clear();
+        await _mover.PutBackAsync(windows);
+    }
+
+    private static int ProcessOf(nint window)
+    {
+        Native.GetWindowThreadProcessId(window, out var process);
+        return (int)process;
+    }
 
     // ---- Shortcuts and dragging ----
 

@@ -51,6 +51,15 @@ public static class ToolCatalog
             "M12 6A7.5 7.5 0 1 1 12 21A7.5 7.5 0 1 1 12 6Z M12 13.5V9.5 M9.5 3H14.5 M12 3V6 M18 6.5L19.5 8",
             "fps compare test performance lows"),
 
+        // Before the tools it changes, because tools stop in this order and it has to put things back first.
+        new("game-profiles", "Game Profiles",
+            "Set up your PC for a game once. It happens by itself every time you play.",
+            ["Shows or hides the overlay, with its own look for each game", "Sets app volumes, such as Discord louder and music quieter", "Changes how much a clip saves", "Puts your other windows where you want them", "Puts everything back when you quit"],
+            "Nothing extra. It uses Game Overlay, Volume Mixer, Clips and Window Manager.",
+            "It finds games from Steam, Epic, GOG, Ubisoft, Xbox and Riot, and ones that Windows recognises. Others you add by hand. It never touches the game itself, so it can't change settings inside a game.",
+            "M7 7H17A5 5 0 0 1 21.5 13.5L20.5 17A2.3 2.3 0 0 1 16.5 17.5L15 15H9L7.5 17.5A2.3 2.3 0 0 1 3.5 17L2.5 13.5A5 5 0 0 1 7 7Z M8 9.5V12.5 M6.5 11H9.5 M15.5 11H17.5",
+            "automatic per game settings switch steam gaming mode"),
+
         new("window-manager", "Window Manager",
             "Put every window exactly where you want it, at the size you want.",
             ["Set an exact width, height and position", "Save preset sizes and apply them with a shortcut", "Build your own layouts and drop windows into them with Shift", "Pin a window above the others", "Save where all your windows are, and put them back"],

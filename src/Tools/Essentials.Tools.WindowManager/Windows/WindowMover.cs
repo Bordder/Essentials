@@ -18,7 +18,7 @@ internal sealed class WindowMover
     private const int PollMs = 15;
     private const int SettleMs = 450;
 
-    private readonly record struct Before(nint Window, PixelRect Outer, bool Maximised, bool Minimised);
+    internal readonly record struct Before(nint Window, PixelRect Outer, bool Maximised, bool Minimised, Native.WindowPlacement Placement = default);
 
     private readonly List<Before[]> _undo = [];
     private List<Before>? _group;
@@ -40,6 +40,45 @@ internal sealed class WindowMover
 
     public Task<MoveResult> CentreAsync(nint window) =>
         MoveAsync(window, now => Placement.Sized(now, now.Visible.Width, now.Visible.Height, false, Anchor.Centre, WorkAreaOf(window)), remember: true);
+
+    /// <summary>
+    /// Moves a window without bringing it to the front, for while a game is being played. Returns how to put it back with
+    /// <see cref="PutBackAsync"/>. That is null when nothing changed.
+    /// </summary>
+    public async Task<(MoveResult Result, Before? Before)> PlaceQuietlyAsync(nint window, PixelRect visible, bool maximised)
+    {
+        if (!Native.GetWindowRect(window, out var outer)) return (new(MoveOutcome.Gone, null), null);
+        var placement = new Native.WindowPlacement { Length = Marshal.SizeOf<Native.WindowPlacement>() };
+        Native.GetWindowPlacement(window, ref placement);
+        var before = new Before(window, outer.ToPixels(), Native.IsZoomed(window), Native.IsIconic(window), placement);
+        // It already fills the right screen. Making it small and big again would only flicker.
+        if (maximised && before.Maximised && Desktop.Metrics(window) is { } now
+            && Desktop.ScreenOf(window)?.Device == Desktop.ScreenAt(visible.X + visible.Width / 2, visible.Y + visible.Height / 2)?.Device) return (new(MoveOutcome.Done, now), null);
+        var result = await MoveAsync(window, m => Placement.Visible(m, visible), remember: false, quiet: true);
+        if (result.Moved && maximised) Maximise(window);
+        var changed = result.Now is { } after && (after.Outer != before.Outer || before.Maximised || before.Minimised || maximised);
+        return (result, changed ? before : null);
+    }
+
+    public async Task PutBackAsync(IReadOnlyList<Before> windows)
+    {
+        foreach (var before in windows.Reverse())
+        {
+            if (!before.Minimised && !before.Maximised)
+            {
+                await MoveAsync(before.Window, _ => before.Outer, remember: false, quiet: true);
+                continue;
+            }
+            // This also brings back the size that the window has when it is not maximised.
+            const int doNotWait = 4;
+            if (!Native.IsWindow(before.Window) || Native.IsHungAppWindow(before.Window)) continue;
+            Native.SetWindowPlacement(before.Window, before.Placement with
+            {
+                Flags = before.Placement.Flags | doNotWait,
+                Show = before.Minimised ? Native.SwMinimiseNoActivate : Native.SwMaximise,
+            });
+        }
+    }
 
     public static void Maximise(nint window) => Native.ShowWindowAsync(window, Native.SwMaximise);
 
@@ -74,7 +113,7 @@ internal sealed class WindowMover
     private static PixelRect WorkAreaOf(nint window) => Desktop.ScreenOf(window)?.WorkArea ?? default;
 
     /// <param name="plan">Works out the outer rectangle from the window as it is now.</param>
-    private async Task<MoveResult> MoveAsync(nint window, Func<WindowMetrics, PixelRect> plan, bool remember)
+    private async Task<MoveResult> MoveAsync(nint window, Func<WindowMetrics, PixelRect> plan, bool remember, bool quiet = false)
     {
         if (!Native.IsWindow(window)) return new(MoveOutcome.Gone, null);
         if (Native.IsHungAppWindow(window)) return new(MoveOutcome.NotResponding, null);
@@ -86,7 +125,7 @@ internal sealed class WindowMover
             // A minimised window can restore to maximised, so this can take two steps.
             for (var i = 0; i < 2 && (Native.IsZoomed(window) || Native.IsIconic(window)); i++)
             {
-                Native.ShowWindowAsync(window, Native.SwRestore);
+                Native.ShowWindowAsync(window, quiet ? Native.SwShowNoActivate : Native.SwRestore);
                 await UntilAsync(() => !Native.IsZoomed(window) && !Native.IsIconic(window));
             }
             if (Native.IsZoomed(window) || Native.IsIconic(window)) return new(Native.IsWindow(window) ? MoveOutcome.Refused : MoveOutcome.Gone, null);

@@ -136,12 +136,15 @@ public partial class GameOverlayView : UserControl
         var controller = _tool.Controller;
         PowerButton.Content = controller.IsOn ? "Turn off" : "Turn on overlay";
         var framesFailed = controller.IsOn && _tool.Settings.NeedsFrames && telemetry.FrameState == FeatureState.Failed;
-        RetryButton.Visibility = framesFailed ? Visibility.Visible : Visibility.Collapsed;
+        RetryButton.Visibility = framesFailed || controller.HoldsBackFrames ? Visibility.Visible : Visibility.Collapsed;
+        GameNote.Text = controller.Game is { } game ? $"The profile for {game} is in charge until you quit it. What you change below counts after that." : "";
+        GameNote.Visibility = controller.Game is null ? Visibility.Collapsed : Visibility.Visible;
         Status.Text = controller switch
         {
             { IsOn: false } when _tool.Settings.NeedsFrames => "Windows asks for permission, because only administrators may read frame rates. Turn it on before you start a game.",
             { IsOn: false } => "",
             { HiddenFor: { } antiCheat } => $"Hidden, because {antiCheat.Name} is running. See Online games below.",
+            { HoldsBackFrames: true } => "Showing hardware only. Windows has to allow the frame rate first, and that question would have covered your game.",
             _ when framesFailed => $"Showing hardware only. {telemetry.FrameProblem}",
             _ when _tool.Settings.NeedsFrames && telemetry.FrameState == FeatureState.Starting => "Starting. Windows may ask for permission.",
             { IsOn: true } when _tool.Settings.Shows == OverlayWhen.FullScreen => "On. It shows when a program fills the screen.",

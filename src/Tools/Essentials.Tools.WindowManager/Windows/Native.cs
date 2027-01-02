@@ -19,7 +19,7 @@ internal static class Native
     public const uint SwpNoSize = 0x1, SwpNoMove = 0x2, SwpNoZOrder = 0x4, SwpNoActivate = 0x10, SwpNoOwnerZOrder = 0x200, SwpAsync = 0x4000;
     public static readonly nint Topmost = -1, NotTopmost = -2;
 
-    public const int SwMaximise = 3, SwShowNoActivate = 4, SwMinimise = 6, SwRestore = 9;
+    public const int SwMaximise = 3, SwShowNoActivate = 4, SwMinimise = 6, SwMinimiseNoActivate = 7, SwRestore = 9;
 
     public const uint EventMoveSizeStart = 0x000A, EventMoveSizeEnd = 0x000B;
     public const uint WinEventOutOfContext = 0, WinEventSkipOwnProcess = 2;
@@ -79,6 +79,17 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool GetWindowRect(nint window, out Rect rect);
     [DllImport("user32.dll")] public static extern bool GetClientRect(nint window, out Rect rect);
     [DllImport("user32.dll", SetLastError = true)] public static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+    /// <summary>Where a window goes when it is neither maximised nor minimised, besides what it is now.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct WindowPlacement
+    {
+        public int Length, Flags, Show;
+        public Point Minimised, Maximised;
+        public Rect Normal;
+    }
+
+    [DllImport("user32.dll")] public static extern bool GetWindowPlacement(nint window, ref WindowPlacement placement);
+    [DllImport("user32.dll")] public static extern bool SetWindowPlacement(nint window, in WindowPlacement placement);
     [DllImport("user32.dll")] public static extern bool ShowWindowAsync(nint window, int command);
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out Point point);
     [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);

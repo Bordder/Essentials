@@ -1,7 +1,7 @@
 # Essentials
 
-One Windows app that holds thirteen everyday tools: volume mixer, app launcher, file search, archives, image resizer,
-screenshots, window manager, taskbar settings, clips, game overlay, hardware monitor, benchmark and
+One Windows app that holds fourteen everyday tools: volume mixer, app launcher, file search, archives, image resizer,
+screenshots, window manager, taskbar settings, clips, game overlay, game profiles, hardware monitor, benchmark and
 clipboard history.
 
 **This is a beta.** It passed its automated tests, but most of it has barely been used on real Windows yet. Downloads are

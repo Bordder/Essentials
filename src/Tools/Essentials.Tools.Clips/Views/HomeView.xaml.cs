@@ -133,7 +133,7 @@ public partial class HomeView : UserControl
         var (recording, replay, busy) = (_controller.IsRecording, _controller.IsReplayOn, _controller.IsBusy);
         RecordButton.Content = recording ? "Stop and save" : "Start recording";
         RecordButton.IsEnabled = !busy;
-        ReplayButton.Content = $"Clip the last {ClipMath.Length(Settings.ReplaySeconds)}";
+        ReplayButton.Content = $"Clip the last {ClipMath.Length(_controller.ReplaySeconds)}";
         ReplayButton.IsEnabled = replay && !busy;
         ReplaySwitch.IsChecked = replay || _controller.IsReplayWaiting;
         ReplaySwitch.IsEnabled = !busy && !recording;
@@ -164,7 +164,7 @@ public partial class HomeView : UserControl
         {
             { IsBusy: true } => "One moment…",
             { IsRecording: true } => $"Recording {ClipMath.Clock(_controller.RecordingFor.TotalSeconds)}.{by}{sound}",
-            { IsReplayOn: true } => $"Clipping is on.{Shortcut(Settings.ReplayKey, _controller.ReplayKeyProblem, $" saves the last {ClipMath.Length(Settings.ReplaySeconds)}.")}{by}{sound}",
+            { IsReplayOn: true } => $"Clipping is on.{Shortcut(Settings.ReplayKey, _controller.ReplayKeyProblem, $" saves the last {ClipMath.Length(_controller.ReplaySeconds)}.")}{(_controller.Game is { } game ? $" The profile for {game} is in charge until you quit it." : "")}{by}{sound}",
             { IsReplayWaiting: true } => "Clipping isn't running right now. It keeps trying by itself.",
             _ => $"Ready.{Shortcut(Settings.RecordKey, _controller.RecordKeyProblem, " starts and stops from inside a game.")}{sound}",
         };

@@ -46,6 +46,9 @@ public sealed class TelemetryService
     public FeatureState FrameState { get; private set; }
     public string? FrameProblem { get; private set; }
 
+    /// <summary>Windows has given permission already, so frame times start without asking.</summary>
+    public bool HelperIsRunning => _helper is not null;
+
     public FeatureState DriverState { get; private set; }
     public string? DriverProblem { get; private set; }
 
