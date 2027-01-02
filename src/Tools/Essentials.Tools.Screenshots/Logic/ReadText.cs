@@ -7,13 +7,18 @@ public static class ReadText
 {
     private const int PreviewLength = 90;
 
-    public static string Join(IEnumerable<IEnumerable<string>> lines, bool oneParagraph, string newLine)
+    public static string Join(IEnumerable<IReadOnlyList<TextLine>> rows, bool oneParagraph, string newLine)
     {
         var text = new StringBuilder();
-        foreach (var words in lines)
+        foreach (var row in rows)
         {
             var line = new StringBuilder();
-            foreach (var word in words) Add(line, word);
+            foreach (var cell in row)
+            {
+                // Spreadsheets put what follows a tab in the next column.
+                if (line.Length > 0 && !oneParagraph) line.Append('\t');
+                foreach (var word in cell.Words) Add(line, word);
+            }
             if (line.Length == 0) continue;
             if (text.Length == 0) text.Append(line);
             else if (!oneParagraph) text.Append(newLine).Append(line);
@@ -37,7 +42,7 @@ public static class ReadText
     {
         if (word.Length == 0) return;
         // The reader returns Chinese and Japanese one character at a time, and those are written without spaces.
-        if (text.Length > 0 && !(HasNoSpaces(text[^1]) && HasNoSpaces(word[0]))) text.Append(' ');
+        if (text.Length > 0 && text[^1] != '\t' && !(HasNoSpaces(text[^1]) && HasNoSpaces(word[0]))) text.Append(' ');
         text.Append(word);
     }
 

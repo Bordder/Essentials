@@ -120,7 +120,7 @@ public class FileNameTests
 
 public class ReadTextTests
 {
-    private static string Join(bool oneParagraph, params string[][] lines) => ReadText.Join(lines, oneParagraph, "\n");
+    private static string Join(bool oneParagraph, params string[][] lines) => ReadText.Join(lines.Select(l => new[] { new TextLine(l, 0, 0, 0, 0) }), oneParagraph, "\n");
 
     [Fact]
     public void Keeps_lines_and_skips_empty_ones() =>
@@ -171,4 +171,28 @@ public class TextPictureTests
         // See-through turns white.
         Assert.Equal(255, ready.Pixels[0]);
     }
+}
+
+public class TextRowsTests
+{
+    private static TextLine At(double x, double y, string text, double height = 20) => new(text.Split(' '), x, y, text.Length * 9, height);
+    private static string Read(params TextLine[] lines) => ReadText.Join(TextRows.Arrange(lines), false, "\n");
+
+    [Fact]
+    public void A_table_read_by_column_comes_back_in_rows() => Assert.Equal(
+        "Name\tSize\nreport.pdf\t120 KB\nholiday.png\t3 MB",
+        Read(At(0, 0, "Name"), At(0, 30, "report.pdf"), At(0, 60, "holiday.png"), At(300, 2, "Size"), At(300, 31, "120 KB"), At(300, 59, "3 MB")));
+
+    [Fact]
+    public void Columns_of_sentences_stay_apart() => Assert.Equal(
+        "the first column has a\nsentence that goes on\nwhile the second one is\nabout something else",
+        Read(At(0, 0, "the first column has a"), At(0, 30, "sentence that goes on"), At(400, 0, "while the second one is"), At(400, 30, "about something else")));
+
+    [Fact]
+    public void A_list_with_one_stray_label_keeps_the_order_it_was_read_in() => Assert.Equal(
+        "One\nTwo\nThree\nNew",
+        Read(At(0, 0, "One"), At(0, 30, "Two"), At(0, 60, "Three"), At(300, 0, "New")));
+
+    [Fact]
+    public void Nothing_read_gives_nothing() => Assert.Equal("", Read());
 }

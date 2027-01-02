@@ -14,7 +14,7 @@ public sealed class TextCopier(ScreenshotsSettings settings, Action<string, Exce
         {
             var lines = await Task.Run(() => WindowsTextReader.ReadAsync(shot.Pixels, shot.Width, shot.Height, language));
             if (lines is null) return "Windows has no text reader for your language yet. The Screenshots page shows how to add one.";
-            text = ReadText.Join(lines, settings.TextAsParagraph, Environment.NewLine);
+            text = ReadText.Join(TextRows.Arrange(lines), settings.TextAsParagraph, Environment.NewLine);
         }
         catch (Exception error)
         {
