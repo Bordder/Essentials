@@ -12,15 +12,21 @@ public static class WindowsTextReader
     public static IReadOnlyList<(string Code, string Name)> Languages() =>
         [.. OcrEngine.AvailableRecognizerLanguages.Select(l => (l.LanguageTag, l.DisplayName))];
 
-    /// <summary>The words on each line, or null when Windows has no reader for any of the person's languages.</summary>
-    public static async Task<IReadOnlyList<IReadOnlyList<string>>?> ReadAsync(byte[] pixels, int width, int height, string language)
+    /// <summary>The lines of text, or null when Windows has no reader for any of the person's languages.</summary>
+    public static async Task<IReadOnlyList<TextLine>?> ReadAsync(byte[] pixels, int width, int height, string language)
     {
         if (Engine(language) is not { } engine) return null;
         var ready = TextPicture.Prepare(pixels, width, height, (int)OcrEngine.MaxImageDimension);
         using var picture = SoftwareBitmap.CreateCopyFromBuffer(
             ready.Pixels.AsBuffer(), BitmapPixelFormat.Bgra8, ready.Width, ready.Height, BitmapAlphaMode.Premultiplied);
         var result = await engine.RecognizeAsync(picture);
-        return [.. result.Lines.Select(line => line.Words.Select(word => word.Text).ToArray())];
+        return [.. result.Lines.Where(line => line.Words.Count > 0).Select(line =>
+        {
+            var words = line.Words;
+            double left = words.Min(w => w.BoundingRect.Left), top = words.Min(w => w.BoundingRect.Top);
+            return new TextLine([.. words.Select(w => w.Text)], left, top,
+                words.Max(w => w.BoundingRect.Right) - left, words.Max(w => w.BoundingRect.Bottom) - top);
+        })];
     }
 
     private static OcrEngine? Engine(string language)
