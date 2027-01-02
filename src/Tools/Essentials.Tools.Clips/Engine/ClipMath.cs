@@ -4,6 +4,13 @@ namespace Essentials.Tools.Clips.Engine;
 
 public enum ClipQuality { Good, High, Best }
 
+/// <summary>How to encode a clip so that it stays under a file size. The height is for an upright picture; 0 frames keeps the clip's own.</summary>
+public sealed record FitPlan(long VideoRate, long AudioRate, int Height, int Fps)
+{
+    /// <summary>Below this there is nothing worth looking at.</summary>
+    public bool IsPossible => VideoRate >= 60_000;
+}
+
 /// <summary>Sizes, bit rates and names. No FFmpeg here.</summary>
 public static class ClipMath
 {
@@ -44,6 +51,27 @@ public static class ClipMath
     public static long BitRateFor(long bytes, double seconds, long audioBitRate) =>
         (long)(bytes * 8 * 0.94 / Math.Max(0.1, seconds)) - audioBitRate;
 
+    /// <summary>
+    /// Splits a size limit between picture and sound, and picks the size and frame rate that look best with it.
+    /// <paramref name="width"/> and <paramref name="height"/> are as the person sees them, after turning.
+    /// </summary>
+    public static FitPlan PlanFor(long bytes, double seconds, int width, int height, double fps, bool hasSound, int maxHeight = 0, double scale = 1)
+    {
+        var total = (long)(BitRateFor(bytes, seconds, 0) * scale);
+        // Long clips have little to spend, and there the picture needs it more.
+        var audio = hasSound ? Math.Clamp(total / 8, 48_000, 128_000) : 0;
+        var video = total - audio;
+        var rate = Math.Clamp((int)Math.Round(fps > 0 ? fps : 30), 1, 60);
+        var tall = HeightFor(video, width, height, rate);
+        // Smooth but blurred is worse than sharp at 30 a second, once the picture gets this small.
+        if (rate > 30 && tall < Math.Min(540, height))
+        {
+            var slow = HeightFor(video, width, height, 30);
+            if (slow > tall) (tall, rate) = (slow, 30);
+        }
+        return new FitPlan(video, audio, maxHeight > 0 ? Math.Min(tall, maxHeight) : tall, rate);
+    }
+
     /// <summary>The tallest picture that still looks decent at a bit rate.</summary>
     public static int HeightFor(long bitRate, int width, int height, double fps)
     {
@@ -80,6 +108,9 @@ public static class ClipMath
         while (value >= 1000 && unit < units.Length - 1) { value /= 1024; unit++; }
         return value.ToString(value < 10 && unit > 0 ? "0.0" : "0", CultureInfo.CurrentCulture) + " " + units[unit];
     }
+
+    /// <summary>A size limit the way chat apps write it: 20 MB is 20,000,000 bytes, the smaller of the two meanings.</summary>
+    public static string Limit(long bytes) => (bytes / 1_000_000.0).ToString("0.#", CultureInfo.CurrentCulture) + " MB";
 
     /// <summary>"Rocket League 2026-12-30 21.45.10.mp4", with a number added if that exists.</summary>
     public static string NewPath(string folder, string name, DateTime now, string extension = ".mp4")

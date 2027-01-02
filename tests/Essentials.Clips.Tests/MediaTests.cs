@@ -290,6 +290,42 @@ public unsafe class MediaTests(ClipFixture clips) : IClassFixture<ClipFixture>
     }
 
     [Fact]
+    public void A_clip_that_fits_already_is_not_encoded_again()
+    {
+        using var reader = new MediaReader(clips.Clip);
+        var target = clips.Out("same.mp4");
+        var options = new ExportOptions { Source = clips.Clip, Target = target, Start = 0, End = reader.Details.Duration, Kind = ExportKind.FitSize, MaxBytes = 50_000_000 };
+        Assert.True(Exporter.CanSendAsIs(options, reader.Details, new FileInfo(clips.Clip).Length));
+        Exporter.Run(options, null, default);
+        Assert.Equal(Measure(clips.Clip).Pictures, Measure(target).Pictures);
+        Assert.InRange(new FileInfo(target).Length, new FileInfo(clips.Clip).Length * 0.95, new FileInfo(clips.Clip).Length * 1.05);
+    }
+
+    [Fact]
+    public void A_short_part_is_not_blown_up_to_the_limit()
+    {
+        var target = clips.Out("part.mp4");
+        Exporter.Run(new ExportOptions { Source = clips.Clip, Target = target, Start = 1, End = 2, Kind = ExportKind.FitSize, MaxBytes = 50_000_000 }, null, default);
+        Assert.InRange(Measure(target).LastPicture, 0.95, 1.01);
+        Assert.True(new FileInfo(target).Length < new FileInfo(clips.Clip).Length);
+    }
+
+    [Fact]
+    public void A_tight_limit_lowers_the_frame_rate_and_still_fits()
+    {
+        var target = clips.Out("tight.mp4");
+        Exporter.Run(new ExportOptions { Source = clips.Clip, Target = target, Start = 0, End = 4, Kind = ExportKind.FitSize, MaxBytes = 200_000 }, null, default);
+        Assert.InRange(new FileInfo(target).Length, 60_000, 200_000);
+        using var reader = new MediaReader(target);
+        Assert.InRange(reader.Details.FrameRate, 29, 31);
+        Assert.InRange(reader.Details.Height, 240, 480);
+    }
+
+    [Fact]
+    public void Too_long_for_the_limit_says_so() => Assert.Contains("too long", Assert.Throws<MediaException>(() =>
+        Exporter.Run(new ExportOptions { Source = clips.Clip, Target = clips.Out("never.mp4"), Start = 0, End = 4, Kind = ExportKind.FitSize, MaxBytes = 30_000 }, null, default)).Message);
+
+    [Fact]
     public void Gif_is_made()
     {
         var target = clips.Out("clip.gif");

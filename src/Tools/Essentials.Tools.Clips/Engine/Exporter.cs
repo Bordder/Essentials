@@ -51,7 +51,7 @@ public static unsafe class Exporter
                 case ExportKind.Copy: Copy(options, temporary, progress, cancel); break;
                 case ExportKind.Gif: Gif(options, temporary, progress, cancel); break;
                 case ExportKind.FitSize: Fit(options, temporary, progress, cancel); break;
-                default: Encode(options, temporary, null, options.MaxHeight, progress, cancel); break;
+                default: Encode(options, temporary, null, progress, cancel); break;
             }
             File.Move(temporary, options.Target, overwrite: true);
             return options.Target;
@@ -147,30 +147,53 @@ public static unsafe class Exporter
 
     // ---- Encoded ----
 
+    /// <summary>
+    /// Whether the whole file can be sent as it is. Only H.264 in an MP4 counts, because that plays for everybody,
+    /// and a phone's turned or an HDR video is better off converted.
+    /// </summary>
+    public static bool CanSendAsIs(ExportOptions options, MediaDetails details, long size) =>
+        size <= options.MaxBytes && options.MaxHeight == 0 && details is { VideoCodec: "H.264", Rotation: 0, IsHdr: false }
+        && Path.GetExtension(options.Source).Equals(".mp4", StringComparison.OrdinalIgnoreCase)
+        && options.Start <= 0.001 && options.End >= details.Duration - 0.001;
+
+    public static FitPlan Plan(ExportOptions options, MediaDetails details, double scale = 1)
+    {
+        var (width, height) = details.Rotation is 90 or 270 ? (details.Height, details.Width) : (details.Width, details.Height);
+        return ClipMath.PlanFor(options.MaxBytes, options.End - options.Start, width, height, details.FrameRate, details.Audio.Count > 0 && !options.Mute, options.MaxHeight, scale);
+    }
+
     private static void Fit(ExportOptions options, string target, IProgress<double>? progress, CancellationToken cancel)
     {
-        const long audio = 128_000;
-        var seconds = options.End - options.Start;
         MediaDetails details;
         using (var reader = new MediaReader(options.Source)) details = reader.Details;
         if (!details.HasVideo) throw new MediaException("Only video can be fitted to a size.");
-        var bitRate = ClipMath.BitRateFor(options.MaxBytes, seconds, options.Mute ? 0 : audio);
+        var size = new FileInfo(options.Source).Length;
+        if (CanSendAsIs(options, details, size))
+        {
+            // To the very end, because the last sound can run past the length that the file claims.
+            Copy(options with { Start = 0, End = details.Duration + 10 }, target, progress, cancel);
+            if (new FileInfo(target).Length <= options.MaxBytes) return;
+        }
+        // A short part has room to spare. More than the original had only makes a bigger file, not a better one.
+        var enough = details.Duration > 0 ? Math.Max(1_000_000, (long)(size * 8 / details.Duration * 1.5)) : long.MaxValue;
+        var scale = 1.0;
         for (var attempt = 0; ; attempt++)
         {
-            if (bitRate < 60_000)
-                throw new MediaException($"{ClipMath.Clock(seconds)} is too long to fit in {ClipMath.Bytes(options.MaxBytes)}. Choose a shorter part.");
-            var height = ClipMath.HeightFor(bitRate, details.Width, details.Height, details.FrameRate);
-            if (options.MaxHeight > 0) height = Math.Min(height, options.MaxHeight);
-            Encode(options, target, bitRate, height, progress, cancel);
-            var size = new FileInfo(target).Length;
-            if (size <= options.MaxBytes) return;
+            var plan = Plan(options, details, scale);
+            if (!plan.IsPossible)
+                throw new MediaException($"{ClipMath.Clock(options.End - options.Start)} is too long to fit in {ClipMath.Limit(options.MaxBytes)}. Choose a shorter part.");
+            var most = Math.Min(enough, ClipMath.BitRate(details.Width, details.Height, plan.Fps, ClipQuality.Best, VideoCodec.H264));
+            plan = plan with { VideoRate = Math.Min(plan.VideoRate, most) };
+            Encode(options, target, plan, progress, cancel);
+            var made = new FileInfo(target).Length;
+            if (made <= options.MaxBytes) return;
             // Encoders overshoot on busy scenes. Aim lower by as much as this one missed.
-            if (attempt == 3) throw new MediaException($"This part would not fit in {ClipMath.Bytes(options.MaxBytes)}. Choose a shorter part.");
-            bitRate = (long)(bitRate * (options.MaxBytes / (double)size) * 0.93);
+            if (attempt == 3) throw new MediaException($"This part would not fit in {ClipMath.Limit(options.MaxBytes)}. Choose a shorter part.");
+            scale *= options.MaxBytes / (double)made * 0.93;
         }
     }
 
-    private static void Encode(ExportOptions options, string target, long? bitRate, int maxHeight, IProgress<double>? progress, CancellationToken cancel)
+    private static void Encode(ExportOptions options, string target, FitPlan? plan, IProgress<double>? progress, CancellationToken cancel)
     {
         using var reader = new MediaReader(options.Source);
         var details = reader.Details;
@@ -187,8 +210,8 @@ public static unsafe class Exporter
         long soundWritten = 0, lastPts = -1;
         try
         {
-            var fps = Math.Clamp((int)Math.Round(details.FrameRate > 0 ? details.FrameRate : 30), 1, 240);
-            if (hasSound) audio = new AudioEncoder(bitRate is null ? 192_000 : 128_000);
+            var fps = plan?.Fps ?? Math.Clamp((int)Math.Round(details.FrameRate > 0 ? details.FrameRate : 30), 1, 240);
+            if (hasSound) audio = new AudioEncoder(plan?.AudioRate ?? 192_000);
             Decode(reader, options, details.HasVideo, hasSound, frame, cancel, (isVideo, time) =>
             {
                 if (isVideo) AddVideo(time); else AddSound(time);
@@ -207,7 +230,7 @@ public static unsafe class Exporter
                 if (videoGraph is null)
                 {
                     var (width, height) = details.Rotation is 90 or 270 ? (details.Height, details.Width) : (details.Width, details.Height);
-                    (width, height) = ClipMath.Scale(width, height, maxHeight);
+                    (width, height) = ClipMath.Scale(width, height, plan?.Height ?? options.MaxHeight);
                     var turn = details.Rotation switch { 90 => "transpose=clock,", 180 => "hflip,vflip,", 270 => "transpose=cclock,", _ => "" };
                     if (frame->colorspace == AVColorSpace.AVCOL_SPC_UNSPECIFIED && frame->height > 576) frame->colorspace = AVColorSpace.AVCOL_SPC_BT709;
                     videoGraph = FilterGraph.ForVideo(frame, reader.TimeBase(reader.VideoStream),
@@ -228,8 +251,8 @@ public static unsafe class Exporter
                 {
                     if (video is null)
                     {
-                        var rate = bitRate ?? ClipMath.BitRate(filtered->width, filtered->height, fps, options.Quality, VideoCodec.H264);
-                        var settings = new VideoSettings(filtered->width, filtered->height, fps, rate);
+                        var rate = plan?.VideoRate ?? ClipMath.BitRate(filtered->width, filtered->height, fps, options.Quality, VideoCodec.H264);
+                        var settings = new VideoSettings(filtered->width, filtered->height, fps, rate) { KeySeconds = plan is null ? 1 : 4 };
                         video = VideoEncoder.Open(EncoderChoice.For(VideoCodec.H264, gpuFrames: false), settings, filtered, options.Log);
                     }
                     var pts = Math.Max(filtered->pts, lastPts + 1);

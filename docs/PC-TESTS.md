@@ -29,6 +29,7 @@ every anti-cheat reacts.
 7. **Game Overlay:** turn it on. Does it stay on over the desktop and your browser? Then start a borderless game and
    compare the FPS with the game's own counter.
 8. **Clips:** record the screen for 20 seconds with music playing, then play it back and trim it.
+   Then right-click the clip, choose Shrink for Discord, press Save and copy, and paste it into a Discord chat.
 9. **Clip hotkey:** in Clips, turn on "Clip the last few seconds with a hotkey". Press Ctrl+Alt+S inside a game. Then
    change the length and the hotkey, and try it again.
 10. **Clipboard History:** turn it on, copy a few things, then press Ctrl+Alt+V in another app and pick one. Does it paste

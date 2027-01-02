@@ -29,7 +29,11 @@ public sealed record EncoderChoice(string Name, string Label, bool OnGpu, (strin
     }
 }
 
-public sealed record VideoSettings(int Width, int Height, int Fps, long BitRate);
+public sealed record VideoSettings(int Width, int Height, int Fps, long BitRate)
+{
+    /// <summary>Key frames are large. A clip made to fit a size has fewer, which leaves more for the picture.</summary>
+    public int KeySeconds { get; init; } = 1;
+}
 
 /// <summary>Turns frames into packets. Packets are handed out as they come and freed right after.</summary>
 public unsafe delegate void PacketHandler(AVPacket* packet);
@@ -58,7 +62,7 @@ public sealed unsafe class VideoEncoder : IDisposable
             _codec->pkt_timebase = _codec->time_base;
             _codec->sample_aspect_ratio = Ffmpeg.Rational(1, 1);
             // A key frame every second: clips can be cut there without encoding again, and seeking is quick.
-            _codec->gop_size = settings.Fps;
+            _codec->gop_size = settings.Fps * settings.KeySeconds;
             _codec->max_b_frames = 0;
             _codec->bit_rate = settings.BitRate;
             _codec->rc_max_rate = settings.BitRate * 3 / 2;

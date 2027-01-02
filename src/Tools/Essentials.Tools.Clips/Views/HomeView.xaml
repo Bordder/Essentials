@@ -147,6 +147,8 @@
             </DockPanel>
             <TextBlock x:Name="Empty" Style="{DynamicResource MutedText}" Visibility="Collapsed" Margin="0,0,0,16"
                        Text="Clips you record show up here. You can also drop any video onto this page to play it." />
+            <TextBlock x:Name="LibraryHint" Style="{DynamicResource MutedText}" Visibility="Collapsed" Margin="0,0,0,12"
+                       Text="Double-click a clip to play and trim it. Right-click it to shrink it for Discord." />
             <ListBox x:Name="Library" Background="Transparent" BorderThickness="0" Padding="0" Margin="-4,0,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ScrollViewer.VerticalScrollBarVisibility="Disabled" MouseDoubleClick="OnClipDoubleClick" KeyDown="OnClipKey" PreviewMouseWheel="OnLibraryWheel"
                      AutomationProperties.Name="Your clips">
@@ -199,6 +201,7 @@
                 <ListBox.ContextMenu>
                     <ContextMenu Opened="OnClipMenu">
                         <MenuItem Header="Play and trim" Click="OnClipPlay" />
+                        <MenuItem Header="Shrink for Discord" Click="OnClipSend" />
                         <MenuItem Header="Copy the file" Click="OnClipCopy" />
                         <MenuItem Header="Show in folder" Click="OnClipShow" />
                         <MenuItem Header="Rename" Click="OnClipRename" />

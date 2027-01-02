@@ -17,7 +17,8 @@ public sealed class ClipsView : Grid
     {
         _controller = controller;
         _home = new HomeView(controller);
-        _home.OpenRequested += Open;
+        _home.OpenRequested += path => Open(path);
+        _home.SendRequested += path => Open(path, toSend: true);
         Children.Add(_home);
         AllowDrop = true;
         Drop += (_, e) =>
@@ -28,7 +29,7 @@ public sealed class ClipsView : Grid
         Unloaded += (_, _) => ClosePlayer();
     }
 
-    public async void Open(string path)
+    public async void Open(string path, bool toSend = false)
     {
         if (_opening) return;
         _opening = true;
@@ -42,7 +43,7 @@ public sealed class ClipsView : Grid
                 return new Player(path, new SoundOutput(message => _controller.Log(message)), message => _controller.Log(message));
             });
             if (!IsLoaded) { player.Dispose(); return; }
-            _player = new PlayerView(_controller, player);
+            _player = new PlayerView(_controller, player, toSend);
         }
         catch (MediaException error)
         {

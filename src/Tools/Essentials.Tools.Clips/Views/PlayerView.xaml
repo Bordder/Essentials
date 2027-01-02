@@ -60,13 +60,22 @@
             <StackPanel>
                 <WrapPanel>
                     <Button Style="{DynamicResource PlainButton}" Content="Start here" Padding="12,8" Margin="0,0,8,6" Click="OnSetStart" ToolTip="Start the clip at this point (I)" />
-                    <Button Style="{DynamicResource PlainButton}" Content="End here" Padding="12,8" Margin="0,0,12,6" Click="OnSetEnd" ToolTip="End the clip at this point (O)" />
-                    <ComboBox x:Name="Kind" Width="172" Margin="0,0,8,6" VerticalAlignment="Center" SelectionChanged="OnKind" AutomationProperties.Name="How to save" />
-                    <ComboBox x:Name="Size" Width="104" Margin="0,0,12,6" VerticalAlignment="Center" AutomationProperties.Name="Size" />
+                    <Button Style="{DynamicResource PlainButton}" Content="End here" Padding="12,8" Margin="0,0,8,6" Click="OnSetEnd" ToolTip="End the clip at this point (O)" />
+                    <Button Style="{DynamicResource PlainButton}" Content="Play selection" Padding="12,8" Margin="0,0,12,6" Click="OnPlayPart" ToolTip="Play only the selected part (P)" />
+                    <ComboBox x:Name="Kind" Width="196" Margin="0,0,8,6" VerticalAlignment="Center" SelectionChanged="OnKind" AutomationProperties.Name="How to save" />
+                    <StackPanel x:Name="Limit" Orientation="Horizontal" Margin="0,0,8,6" Visibility="Collapsed">
+                        <TextBox x:Name="LimitBox" Width="64" MaxLength="4" VerticalAlignment="Center" TextChanged="OnLimit" AutomationProperties.Name="Size limit in MB" />
+                        <TextBlock Text="MB" Style="{DynamicResource BodyText}" VerticalAlignment="Center" Margin="6,0,4,0" />
+                    </StackPanel>
+                    <ComboBox x:Name="Size" Width="104" Margin="0,0,12,6" VerticalAlignment="Center" SelectionChanged="OnSize" AutomationProperties.Name="Size" />
                     <CheckBox x:Name="NoSound" Content="No sound" Margin="0,0,10,6" VerticalAlignment="Center" />
                     <Button x:Name="SaveButton" Style="{DynamicResource PrimaryButton}" Content="Save clip" Padding="16,8" Margin="0,0,0,6" Click="OnSaveClip" />
                 </WrapPanel>
                 <TextBlock x:Name="ExportText" Style="{StaticResource Hint}" />
+                <StackPanel x:Name="SavedButtons" Orientation="Horizontal" Margin="0,8,0,0" Visibility="Collapsed">
+                    <Button x:Name="CopySaved" Style="{DynamicResource PlainButton}" Content="Copy file" Padding="12,6" Margin="0,0,8,0" Click="OnCopySaved" ToolTip="Copies the saved file, so you can paste it into a chat" />
+                    <Button Style="{DynamicResource PlainButton}" Content="Show in folder" Padding="12,6" Click="OnShowSaved" />
+                </StackPanel>
                 <ProgressBar x:Name="ExportProgress" Style="{StaticResource Meter}" Margin="0,8,0,0" Visibility="Collapsed" AutomationProperties.Name="Saving" />
             </StackPanel>
         </Border>

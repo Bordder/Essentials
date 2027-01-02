@@ -117,11 +117,11 @@ public static class ToolCatalog
 
         new("clips", "Clips",
             "Record your screen with sound, then play and trim the result.",
-            ["Record a screen, window or game with computer sound and your microphone", "Clip the last few seconds or minutes with a hotkey you choose", "Trim without losing quality, or export to a size limit or GIF", "Plays common video and sound files, with subtitles, speed and frame steps"],
+            ["Record a screen, window or game with computer sound and your microphone", "Clip the last few seconds or minutes with a hotkey you choose", "Trim without losing quality, or make a GIF", "Shrink a clip to fit Discord's size limit, copied and ready to paste", "Plays common video and sound files, with subtitles, speed and frame steps"],
             "Windows 10 version 2004 or newer. FFmpeg comes with the app. A graphics card encoder is used when there is one.",
             "It only uses ordinary Windows screen capture and never touches the game. Protected video, such as Netflix, records as black. Games in exclusive full screen may need borderless mode.",
             "M3 5H21V19H3Z M10 9L15 12L10 15Z",
-            "video record recorder player trim vlc capture"),
+            "video record recorder player trim vlc capture discord share shrink compress"),
 
         new("clipboard-history", "Clipboard History",
             "Search everything you copied and paste it again.",

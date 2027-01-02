@@ -25,7 +25,7 @@ public partial class HomeView : UserControl
     private CancellationTokenSource _pictures = new();
     private bool _filling;
 
-    public event Action<string>? OpenRequested;
+    public event Action<string>? OpenRequested, SendRequested;
 
     public HomeView(ClipsController controller)
     {
@@ -344,6 +344,7 @@ public partial class HomeView : UserControl
         foreach (var clip in found) _clips.Add(clip);
         Library.SelectedItem = found.Find(clip => clip.Path == selected);
         Empty.Visibility = found.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        LibraryHint.Visibility = found.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         if (found.Count == 0) return;
         try { await Task.Run(() => Ffmpeg.Load(), CancellationToken.None); }
         catch (MediaException error)
@@ -392,6 +393,8 @@ public partial class HomeView : UserControl
     }
 
     private void OnClipPlay(object sender, RoutedEventArgs e) { if (Selected is { } clip) OpenRequested?.Invoke(clip.Path); }
+
+    private void OnClipSend(object sender, RoutedEventArgs e) { if (Selected is { } clip) SendRequested?.Invoke(clip.Path); }
 
     private void OnClipCopy(object sender, RoutedEventArgs e)
     {

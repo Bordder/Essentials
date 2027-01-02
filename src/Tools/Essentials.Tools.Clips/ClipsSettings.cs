@@ -36,6 +36,8 @@ public sealed class ClipsSettings
     public bool ShowNotices { get; set; } = true;
 
     public double PlayerVolume { get; set; } = 1;
+    /// <summary>The size limit chosen last for clips to send. Discord takes 20 MB without Nitro since August 2026.</summary>
+    public int ShareMegabytes { get; set; } = 20;
 
     /// <summary>Puts values from a hand-edited file back in range.</summary>
     public ClipsSettings Cleaned()
@@ -45,6 +47,7 @@ public sealed class ClipsSettings
         ReplaySeconds = Math.Clamp(ReplaySeconds, 3, 1200);
         ComputerVolume = Math.Clamp(ComputerVolume, 0, 2);
         MicrophoneVolume = Math.Clamp(MicrophoneVolume, 0, 2);
+        ShareMegabytes = Math.Clamp(ShareMegabytes, 1, 2000);
         PlayerVolume = Math.Clamp(PlayerVolume, 0, 1.5);
         if (string.IsNullOrWhiteSpace(Folder)) Folder = new ClipsSettings().Folder;
         return this;
