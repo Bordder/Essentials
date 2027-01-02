@@ -57,7 +57,7 @@
                 <TextBlock Text="Copied text" Style="{StaticResource HeadingText}" Margin="0,20,0,8" />
                 <StackPanel x:Name="NoReader" Visibility="Collapsed" Margin="0,0,0,8">
                     <TextBlock Style="{StaticResource BodyText}" Foreground="{DynamicResource ProblemBrush}"
-                               Text="Windows has no text reader installed. Add or open your language in Windows Settings and install its basic typing or text recognition feature." />
+                               Text="Windows has no text reader installed. In Windows Settings, open your language and add its optional features, or add the language if it is missing." />
                     <Button Content="Open language settings" Padding="12,6" Margin="0,8,0,0" HorizontalAlignment="Left" Style="{StaticResource PlainButton}" Click="OnLanguageSettings" />
                 </StackPanel>
                 <DockPanel x:Name="LanguageRow" Visibility="Collapsed" Margin="0,0,0,8">

@@ -6,7 +6,7 @@ using Windows.Media.Ocr;
 namespace Essentials.Tools.Screenshots;
 
 /// <summary>Reads text with the reader that is part of Windows. It works offline, and the picture stays on the PC.</summary>
-public static class TextReader
+public static class WindowsTextReader
 {
     /// <summary>The languages Windows can read on this PC, as a code such as "en-GB" and a name.</summary>
     public static IReadOnlyList<(string Code, string Name)> Languages() =>
