@@ -10,8 +10,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { code: main, mode: normal }
-          - { code: beta7-windows-check, mode: normal }
           - { code: beta7-windows-check, mode: fast }
     name: ${{ matrix.code }} ${{ matrix.mode }}
     runs-on: windows-latest

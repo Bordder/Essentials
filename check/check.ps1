@@ -55,8 +55,11 @@ foreach ($i in 1..24) {
 }
 Start-Sleep 8; Mem 'settled'
 "saved: $($files | ForEach-Object { "$($_.Name) $([int]($_.Length/1MB)) MB" })"
+dotnet tool install -g dotnet-gcdump | Out-Null
+& "$env:USERPROFILE/.dotnet/tools/dotnet-gcdump" report -p $app.Id | Select-Object -First 30
+Mem 'after dump'
 foreach ($w in 'n','no','exe','zebra') { [U]::Click($r.L + 500, $r.T + 130); [U]::Keys(0x11,0x41); [Windows.Forms.SendKeys]::SendWait($w); Start-Sleep 1 }
 Mem 'searched'; Shot "$mode"
 "--- log"
-Get-Content $log -ErrorAction SilentlyContinue | Select-Object -Last 30
+Get-Content $log -ErrorAction SilentlyContinue | Select-Object -Last 60
 exit 0

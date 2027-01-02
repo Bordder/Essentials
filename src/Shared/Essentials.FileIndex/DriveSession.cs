@@ -147,6 +147,7 @@ public sealed class DriveSession : IAsyncDisposable
                     }
                     if ((_saveSoon || now - savedAt > SaveEvery) && State == DriveState.Ready) { Save(); savedAt = now; }
                     ReleaseMemory();
+                    Tell("round");
                 }
                 catch (Exception error) when (error is not OperationCanceledException)
                 {
@@ -191,6 +192,7 @@ public sealed class DriveSession : IAsyncDisposable
             _safe = _candidate = _replacementPosition;
             foreach (var folder in _exclusions.Folders) replacement.Remove(replacement.Find(folder));
             replacement.Sweep();
+            Tell("replacement arrived");
             Index = replacement;
             _saveSoon = _releaseSoon = true;
             _lastScan = DateTime.UtcNow;
@@ -267,13 +269,23 @@ public sealed class DriveSession : IAsyncDisposable
     /// ordinary collection does not change that: after a scan of a full drive the app kept about four times what
     /// the index needs. Only an aggressive collection gives it back. It pauses the app, so it runs only when a lot is waiting.
     /// </summary>
+    private void Tell(string what)
+    {
+        var m = GC.GetGCMemoryInfo(GCKind.Any);
+        using var me = System.Diagnostics.Process.GetCurrentProcess();
+        var generations = string.Join("/", m.GenerationInfo.ToArray().Select(g => g.SizeAfterBytes >> 20));
+        _log($"MEM {Root} {what}: managed {GC.GetTotalMemory(false) >> 20}, committed {m.TotalCommittedBytes >> 20}, gens {generations}, private {me.PrivateMemorySize64 >> 20}, threads {me.Threads.Count}, waiting {_waiting.Count}, index {Index?.Used}, gc {m.Index} {m.Generation} compacted {m.Compacted}", null);
+    }
+
     private void ReleaseMemory()
     {
         if (State != DriveState.Ready || Index is not { } index) return;
         if (!_releaseSoon && index.Discarded - _released < MostDiscarded) return;
         _releaseSoon = false;
         _released = index.Discarded;
+        Tell("before release");
         GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        Tell("after release");
     }
 
     private void SetState(DriveState state)
