@@ -1,0 +1,33 @@
+name: Check text reading on Windows
+on:
+  push:
+    branches: [screenshot-text-windows-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build check -c Release -o out/check --nologo -v quiet
+      - run: out/check/check.exe
+      - run: dotnet build src/Essentials.App -c Release -o out/app --nologo -v quiet
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          mkdir shots | Out-Null
+          Start-Process out/app/Essentials.exe
+          Start-Sleep 8
+          out/check/check.exe (Resolve-Path shots).Path
+          Get-Content $env:LOCALAPPDATA/Essentials/essentials.log -ErrorAction SilentlyContinue | Select-Object -Last 30
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots
